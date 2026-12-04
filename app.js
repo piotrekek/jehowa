@@ -1,0 +1,1811 @@
+(function () {
+  const DB_NAME = "JehovaCatchingDB_v5";
+  const DB_STORE = "kv";
+
+  const POLISH_CITIES = [
+    { name: "Poznań", region: "Wielkopolskie", lat: 52.4064, lng: 16.9252 },
+    { name: "Warszawa", region: "Mazowieckie", lat: 52.2297, lng: 21.0122 },
+    { name: "Kraków", region: "Małopolskie", lat: 50.0647, lng: 19.945 },
+    { name: "Wrocław", region: "Dolnośląskie", lat: 51.1079, lng: 17.0385 },
+    { name: "Gdańsk", region: "Pomorskie", lat: 54.352, lng: 18.6466 },
+    { name: "Gdynia", region: "Pomorskie", lat: 54.5189, lng: 18.5305 },
+    { name: "Sopot", region: "Pomorskie", lat: 54.4416, lng: 18.5601 },
+    { name: "Łódź", region: "Łódzkie", lat: 51.7592, lng: 19.456 },
+    { name: "Szczecin", region: "Zachodniopomorskie", lat: 53.4285, lng: 14.5528 },
+    { name: "Katowice", region: "Śląskie", lat: 50.2649, lng: 19.0238 },
+    { name: "Gliwice", region: "Śląskie", lat: 50.2945, lng: 18.6714 },
+    { name: "Bydgoszcz", region: "Kujawsko-pomorskie", lat: 53.1235, lng: 18.0084 },
+    { name: "Toruń", region: "Kujawsko-pomorskie", lat: 53.0138, lng: 18.5984 },
+    { name: "Lublin", region: "Lubelskie", lat: 51.2465, lng: 22.5684 },
+    { name: "Białystok", region: "Podlaskie", lat: 53.1325, lng: 23.1688 },
+    { name: "Rzeszów", region: "Podkarpackie", lat: 50.0412, lng: 21.9991 },
+    { name: "Olsztyn", region: "Warmińsko-mazurskie", lat: 53.7784, lng: 20.4801 },
+    { name: "Opole", region: "Opolskie", lat: 50.6751, lng: 17.9213 },
+    { name: "Kielce", region: "Świętokrzyskie", lat: 50.8661, lng: 20.6286 },
+    { name: "Zielona Góra", region: "Lubuskie", lat: 51.9356, lng: 15.5062 },
+    { name: "Gorzów Wielkopolski", region: "Lubuskie", lat: 52.7325, lng: 15.2369 },
+    { name: "Częstochowa", region: "Śląskie", lat: 50.8118, lng: 19.1203 },
+    { name: "Radom", region: "Mazowieckie", lat: 51.4027, lng: 21.1471 },
+    { name: "Sosnowiec", region: "Śląskie", lat: 50.2863, lng: 19.1041 },
+    { name: "Kalisz", region: "Wielkopolskie", lat: 51.7673, lng: 18.0853 },
+    { name: "Konin", region: "Wielkopolskie", lat: 52.223, lng: 18.2511 },
+    { name: "Piła", region: "Wielkopolskie", lat: 53.1511, lng: 16.738 },
+    { name: "Leszno", region: "Wielkopolskie", lat: 51.8403, lng: 16.5749 },
+    { name: "Gniezno", region: "Wielkopolskie", lat: 52.5349, lng: 17.5826 },
+    { name: "Bielsko-Biała", region: "Śląskie", lat: 49.8224, lng: 19.0444 },
+    { name: "Zakopane", region: "Małopolskie", lat: 49.2992, lng: 19.9496 }
+  ];
+
+  const RANKS = [
+    {
+      name: "Srebrny Łowca",
+      minXp: 0,
+      cls: "rank-silver",
+      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"></path><path d="M9 12l2 2 4-4"></path></svg>`
+    },
+    {
+      name: "Złoty Łowca",
+      minXp: 300,
+      cls: "rank-gold",
+      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15 8.5 22 9.5 17 14.2 18.2 21 12 17.6 5.8 21 7 14.2 2 9.5 9 8.5 12 2"></polygon></svg>`
+    },
+    {
+      name: "Platynowy Łowca",
+      minXp: 750,
+      cls: "rank-platinum",
+      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l4 7 6 1-4.5 5 1 7-6.5-3.5L5.5 22l1-7L2 10l6-1 4-7z"></path><circle cx="12" cy="12" r="2.5"></circle></svg>`
+    },
+    {
+      name: "Diamentowy Łowca",
+      minXp: 1500,
+      cls: "rank-diamond",
+      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6 3 18 3 22 9 12 21 2 9 6 3"></polygon><line x1="2" y1="9" x2="22" y2="9"></line><polyline points="12 21 8.5 9 12 3 15.5 9 12 21"></polyline></svg>`
+    },
+    {
+      name: "Mistrzowski Łowca",
+      minXp: 3000,
+      cls: "rank-master",
+      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18h18l-1.5-10-4.5 4-3-6-3 6-4.5-4L3 18z"></path><line x1="5" y1="21" x2="19" y2="21"></line></svg>`
+    }
+  ];
+
+  const MEME_QUOTES = [
+    "Jak widzisz dwa garnitury i walizkę na kółkach przy dworcu, odpalaj aparat zanim zmienią pozycję.",
+    "Dwa zdjęcia to podstawa — admin nie wierzy na słowo, admin wierzy w piksele.",
+    "Przyjmujesz list gończy — nie ma odwrotu. 20 minut albo żegnasz się ze 150 XP.",
+    "Jeśli w promieniu 200 metrów panuje cisza, to znaczy że właśnie jadą tramwajem na inny przystanek.",
+    "Prawdziwy łowca zawsze sprawdza mapę zanim wyjdzie na miasto."
+  ];
+
+  function openIDB() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains(DB_STORE)) {
+          req.result.createObjectStore(DB_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function dbGet(key, fallback) {
+    try {
+      const db = await openIDB();
+      return await new Promise((resolve) => {
+        const tx = db.transaction(DB_STORE, "readonly");
+        const req = tx.objectStore(DB_STORE).get(key);
+        req.onsuccess = () => resolve(req.result !== undefined ? req.result : fallback);
+        req.onerror = () => resolve(fallback);
+      });
+    } catch {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+  }
+
+  async function dbSet(key, value) {
+    try {
+      const db = await openIDB();
+      await new Promise((resolve) => {
+        const tx = db.transaction(DB_STORE, "readwrite");
+        tx.objectStore(DB_STORE).put(value, key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    } catch {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch {}
+    }
+  }
+
+  const blobUrlMap = new WeakMap();
+  function mediaToUrl(item) {
+    if (!item) return "";
+    if (typeof item === "string") return item;
+    if (item instanceof Blob) {
+      if (!blobUrlMap.has(item)) {
+        blobUrlMap.set(item, URL.createObjectURL(item));
+      }
+      return blobUrlMap.get(item);
+    }
+    return "";
+  }
+
+  function createDemoWavDataUrl() {
+    const sampleRate = 8000;
+    const duration = 1.6;
+    const numSamples = Math.floor(sampleRate * duration);
+    const buffer = new ArrayBuffer(44 + numSamples);
+    const view = new DataView(buffer);
+    const writeStr = (off, str) => {
+      for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
+    };
+    writeStr(0, "RIFF");
+    view.setUint32(4, 36 + numSamples, true);
+    writeStr(8, "WAVE");
+    writeStr(12, "fmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate, true);
+    view.setUint16(32, 1, true);
+    view.setUint16(34, 8, true);
+    writeStr(36, "data");
+    view.setUint32(40, numSamples, true);
+    for (let i = 0; i < numSamples; i++) {
+      const t = i / sampleRate;
+      const freq = t < 0.5 ? 440 : t < 1.0 ? 554 : 659;
+      const env = Math.max(0, 1 - (t % 0.5) * 1.8);
+      const val = 128 + Math.round(Math.sin(2 * Math.PI * freq * t) * 45 * env);
+      view.setUint8(44 + i, val);
+    }
+    let bin = "";
+    const bytes = new Uint8Array(buffer);
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return "data:audio/wav;base64," + btoa(bin);
+  }
+
+  function makeMockPhoto(title, accent) {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="240">
+      <rect width="100%" height="100%" fill="#08080c"/>
+      <g stroke="rgba(255,255,255,0.06)" stroke-width="1">
+        <line x1="0" y1="60" x2="420" y2="60"/><line x1="0" y1="120" x2="420" y2="120"/><line x1="0" y1="180" x2="420" y2="180"/>
+        <line x1="105" y1="0" x2="105" y2="240"/><line x1="210" y1="0" x2="210" y2="240"/><line x1="315" y1="0" x2="315" y2="240"/>
+      </g>
+      <circle cx="210" cy="100" r="30" fill="none" stroke="${accent}" stroke-width="2" stroke-dasharray="5,5"/>
+      <circle cx="210" cy="100" r="6" fill="${accent}"/>
+      <text x="210" y="164" fill="#f8fafc" font-family="sans-serif" font-size="13" font-weight="700" text-anchor="middle">${title}</text>
+      <text x="210" y="186" fill="#71717a" font-family="sans-serif" font-size="10" text-anchor="middle">JEHOVA CATCHING // DOWÓD TERENOWY</text>
+    </svg>`;
+    return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+  }
+
+  const nowTs = Date.now();
+  const minMs = 60 * 1000;
+
+  const DEFAULT_USERS = {
+    admin: {
+      username: "admin",
+      email: "admin@jehovacatching.pl",
+      password: "admin",
+      role: "admin",
+      xp: 3450,
+      reports: 14,
+      missions: 8,
+      confirms: 42,
+      bio: "Administrator systemu weryfikacji.",
+      avatar: "",
+      homeCity: "Poznań"
+    },
+    mati_pzn: {
+      username: "Mati_PZN",
+      email: "mati@pzn.pl",
+      password: "123",
+      role: "player",
+      xp: 380,
+      reports: 4,
+      missions: 1,
+      confirms: 7,
+      bio: "Patroluję centrum Poznania.",
+      avatar: "",
+      homeCity: "Poznań"
+    }
+  };
+
+  const DEFAULT_SPOTS = [
+    {
+      id: 101,
+      city: "Poznań — ul. Półwiejska (Stary Browar)",
+      lat: 52.4018,
+      lng: 16.9275,
+      createdAtTs: nowTs - 12 * minMs,
+      lastSeen: "12 min temu",
+      status: "verified",
+      reporter: "Mati_PZN",
+      confirmations: 9,
+      desc: "Dwie osoby ze stojakiem ustawionym przy wejściu od strony parku.",
+      photos: [makeMockPhoto("PÓŁWIEJSKA // KADR 1", "#22c55e"), makeMockPhoto("PÓŁWIEJSKA // KADR 2", "#3b82f6")]
+    },
+    {
+      id: 102,
+      city: "Poznań — Rondo Kaponiera",
+      lat: 52.4079,
+      lng: 16.9124,
+      createdAtTs: nowTs - 24 * minMs,
+      lastSeen: "24 min temu",
+      status: "verified",
+      reporter: "Mati_PZN",
+      confirmations: 6,
+      desc: "Dwa stojaki z publikacjami przy zejściu na przystanek PST.",
+      photos: [makeMockPhoto("KAPONIERA // KADR 1", "#22c55e"), makeMockPhoto("KAPONIERA // KADR 2", "#a855f7")]
+    },
+    {
+      id: 103,
+      city: "Poznań — Stary Rynek (ul. Paderewskiego)",
+      lat: 52.4083,
+      lng: 16.9304,
+      createdAtTs: nowTs - 31 * minMs,
+      lastSeen: "31 min temu",
+      status: "verified",
+      reporter: "ZwiadPZN",
+      confirmations: 4,
+      desc: "Stoisko przy zejściu z placu w stronę Starego Rynku.",
+      photos: [makeMockPhoto("STARY RYNEK // KADR 1", "#22c55e"), makeMockPhoto("STARY RYNEK // KADR 2", "#3b82f6")]
+    },
+    {
+      id: 104,
+      city: "Poznań — Dworzec Główny (Avenida)",
+      lat: 52.4013,
+      lng: 16.9129,
+      createdAtTs: nowTs - 46 * minMs,
+      lastSeen: "46 min temu",
+      status: "verified",
+      reporter: "Mati_PZN",
+      confirmations: 11,
+      desc: "Dwie osoby z wózkiem przed głównym wejściem od strony peronów.",
+      photos: [makeMockPhoto("AVENIDA // KADR 1", "#22c55e"), makeMockPhoto("AVENIDA // KADR 2", "#3b82f6")]
+    },
+    {
+      id: 105,
+      city: "Warszawa — Metro Centrum",
+      lat: 52.2302,
+      lng: 21.0108,
+      createdAtTs: nowTs - 19 * minMs,
+      lastSeen: "19 min temu",
+      status: "verified",
+      reporter: "WawaPatrol",
+      confirmations: 17,
+      desc: "Trzy stojaki rozstawione na placu przy wyjściu z metra.",
+      photos: [makeMockPhoto("PATELNIA // KADR 1", "#22c55e"), makeMockPhoto("PATELNIA // KADR 2", "#3b82f6")]
+    },
+    {
+      id: 106,
+      city: "Kraków — Dworzec Główny",
+      lat: 50.0672,
+      lng: 19.9465,
+      createdAtTs: nowTs - 58 * minMs,
+      lastSeen: "58 min temu",
+      status: "verified",
+      reporter: "KrkRadar",
+      confirmations: 8,
+      desc: "Stojak przed wejściem do Galerii Krakowskiej.",
+      photos: [makeMockPhoto("KRAKÓW // KADR 1", "#22c55e"), makeMockPhoto("KRAKÓW // KADR 2", "#3b82f6")]
+    },
+    {
+      id: 107,
+      city: "Wrocław — Plac Solny",
+      lat: 51.1098,
+      lng: 17.0306,
+      createdAtTs: nowTs - 85 * minMs,
+      lastSeen: "1 godz. temu",
+      status: "verified",
+      reporter: "WroSpot",
+      confirmations: 5,
+      desc: "Para ze stojakiem obok przejścia przy Rynku.",
+      photos: [makeMockPhoto("WROCŁAW // KADR 1", "#22c55e"), makeMockPhoto("WROCŁAW // KADR 2", "#3b82f6")]
+    },
+    {
+      id: 108,
+      city: "Gdańsk — Wrzeszcz PKP",
+      lat: 54.3771,
+      lng: 18.6061,
+      createdAtTs: nowTs - 110 * minMs,
+      lastSeen: "2 godz. temu",
+      status: "verified",
+      reporter: "TrojmiastoEye",
+      confirmations: 3,
+      desc: "Stoisko przy wejściu do przejścia podziemnego.",
+      photos: [makeMockPhoto("GDAŃSK // KADR 1", "#22c55e"), makeMockPhoto("GDAŃSK // KADR 2", "#3b82f6")]
+    },
+    {
+      id: 109,
+      city: "Poznań — Plac Wolności",
+      lat: 52.4085,
+      lng: 16.9288,
+      createdAtTs: nowTs - 5 * minMs,
+      lastSeen: "5 min temu",
+      status: "pending",
+      reporter: "Mati_PZN",
+      confirmations: 1,
+      desc: "Zgłoszenie oczekujące w panelu admina (+100 XP po zatwierdzeniu).",
+      photos: [makeMockPhoto("PLAC WOLNOŚCI // KADR 1", "#f59e0b"), makeMockPhoto("PLAC WOLNOŚCI // KADR 2", "#f59e0b")]
+    }
+  ];
+
+  const DEFAULT_CHALLENGES = [
+    {
+      id: 501,
+      anonCode: "#7319",
+      authorUsername: "Mati_PZN",
+      spotCity: "Poznań — Rondo Kaponiera",
+      taskNumber: 2,
+      taskText: window.JCBounty ? window.JCBounty.MISSION_TASKS[1] : "",
+      audio: createDemoWavDataUrl(),
+      video: null,
+      photo: makeMockPhoto("DOWÓD WYZWANIA #2", "#3b82f6"),
+      status: "voting",
+      yesCount: 8,
+      noCount: 2,
+      voters: {},
+      createdAt: "18 min temu"
+    },
+    {
+      id: 502,
+      anonCode: "#2044",
+      authorUsername: "admin",
+      spotCity: "Poznań — ul. Półwiejska (Stary Browar)",
+      taskNumber: 6,
+      taskText: window.JCBounty ? window.JCBounty.MISSION_TASKS[5] : "",
+      audio: createDemoWavDataUrl(),
+      video: null,
+      photo: makeMockPhoto("DOWÓD WYZWANIA #6", "#22c55e"),
+      status: "voting",
+      yesCount: 3,
+      noCount: 0,
+      voters: {},
+      createdAt: "42 min temu"
+    }
+  ];
+
+  let usersDB = DEFAULT_USERS;
+  let currentUser = null;
+  let spots = DEFAULT_SPOTS;
+  let challenges = DEFAULT_CHALLENGES;
+  let activeMission = null;
+  let userLocation = { lat: 52.4082, lng: 16.9335 };
+  let localSpotAdded = false;
+
+  let homeVisibleLimit = 5;
+  let listSortMode = "nearest";
+
+  async function persistAll() {
+    await dbSet("users", usersDB);
+    await dbSet("session", currentUser);
+    await dbSet("spots", spots);
+    await dbSet("challenges", challenges);
+    await dbSet("activeMission", activeMission);
+  }
+
+  function getRankInfo(xp) {
+    const val = Math.max(0, Number(xp) || 0);
+    let current = RANKS[0];
+    let next = RANKS[1];
+    for (let i = 0; i < RANKS.length; i++) {
+      if (val >= RANKS[i].minXp) {
+        current = RANKS[i];
+        next = RANKS[i + 1] || null;
+      }
+    }
+    let pct = 100;
+    let progressText = `${val} XP — Maksymalna ranga`;
+    if (next) {
+      const span = next.minXp - current.minXp;
+      pct = Math.max(0, Math.min(100, Math.round(((val - current.minXp) / span) * 100)));
+      progressText = `${val} / ${next.minXp} XP do: ${next.name}`;
+    }
+    return { current, next, pct, progressText };
+  }
+
+  function getDistanceMeters(lat1, lon1, lat2, lon2) {
+    const R = 6371000;
+    const rad = (d) => (d * Math.PI) / 180;
+    const dLat = rad(lat2 - lat1);
+    const dLon = rad(lon2 - lon1);
+    const a =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLon / 2) ** 2;
+    return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+  }
+
+  function formatDist(m) {
+    return m < 1000 ? `${m} m` : `${(m / 1000).toFixed(2)} km`;
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById("global-toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 3300);
+  }
+
+  function compressImageFile(file, maxW = 640) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL("image/jpeg", 0.74));
+        };
+        img.onerror = () => resolve(ev.target.result);
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function animateCounter(el, target) {
+    const duration = 750;
+    const start = performance.now();
+    const goal = Number(target) || 0;
+    function frame(now) {
+      const p = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(goal * eased);
+      if (p < 1) requestAnimationFrame(frame);
+      else el.textContent = goal;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function animateProfileStats() {
+    if (!currentUser) return;
+    const rec = usersDB[currentUser.username.toLowerCase()] || currentUser;
+    animateCounter(document.getElementById("pstat-xp"), rec.xp || 0);
+    animateCounter(document.getElementById("pstat-reports"), rec.reports || 0);
+    animateCounter(document.getElementById("pstat-missions"), rec.missions || 0);
+    animateCounter(document.getElementById("pstat-confirms"), rec.confirms || 0);
+  }
+
+  function switchTab(screenId) {
+    document.querySelectorAll(".view-screen").forEach((s) => s.classList.toggle("active", s.id === screenId));
+    document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.target === screenId));
+    if (screenId === "screen-map") {
+      setTimeout(() => polandMap.invalidateSize(), 120);
+    }
+    if (screenId === "screen-profile" && currentUser) {
+      animateProfileStats();
+    }
+  }
+
+  document.querySelectorAll(".nav-btn").forEach((btn) => {
+    btn.addEventListener("click", () => switchTab(btn.dataset.target));
+  });
+
+  const polandMap = L.map("poland-map", {
+    center: [userLocation.lat, userLocation.lng],
+    zoom: 14,
+    zoomControl: false
+  });
+
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+    maxZoom: 19,
+    attribution: "&copy; Esri"
+  }).addTo(polandMap);
+
+  let markersById = {};
+  let userPinMarker = null;
+  let userRadiusCircle = null;
+  let pickingForWizard = false;
+
+  function ensureNearbyDemoSpot(lat, lng) {
+    if (localSpotAdded) return;
+    localSpotAdded = true;
+    const existsClose = spots.some(
+      (s) => s.status === "verified" && getDistanceMeters(lat, lng, s.lat, s.lng) <= 200
+    );
+    if (!existsClose) {
+      spots.unshift({
+        id: 8888,
+        city: "Twoja okolica — Punkt pod obserwacją",
+        lat: Number((lat + 0.00075).toFixed(5)),
+        lng: Number((lng + 0.00075).toFixed(5)),
+        createdAtTs: Date.now() - 4 * 60 * 1000,
+        lastSeen: "4 min temu",
+        status: "verified",
+        reporter: "RadarLokalny",
+        confirmations: 3,
+        desc: "Widziani bardzo blisko Twojej pozycji GPS.",
+        photos: [
+          makeMockPhoto("TWOJA OKOLICA // KADR 1", "#22c55e"),
+          makeMockPhoto("TWOJA OKOLICA // KADR 2", "#3b82f6")
+        ]
+      });
+      persistAll();
+    }
+  }
+
+  function renderUserPin() {
+    if (userPinMarker) polandMap.removeLayer(userPinMarker);
+    if (userRadiusCircle) polandMap.removeLayer(userRadiusCircle);
+
+    userRadiusCircle = L.circle([userLocation.lat, userLocation.lng], {
+      radius: 200,
+      color: "#3b82f6",
+      weight: 1.5,
+      fillColor: "#3b82f6",
+      fillOpacity: 0.08,
+      dashArray: "5, 6"
+    }).addTo(polandMap);
+
+    const icon = L.divIcon({
+      className: "",
+      html: `<div class="custom-pin user-loc"></div>`,
+      iconSize: [20, 20],
+      iconAnchor: [10, 10]
+    });
+    userPinMarker = L.marker([userLocation.lat, userLocation.lng], { icon }).addTo(polandMap);
+    userPinMarker.bindPopup(`
+      <div class="popup-box">
+        <strong style="color:#60a5fa;">Twoja pozycja GPS</strong>
+        <div class="popup-meta" style="margin-top:6px;">Okrąg oznacza Twój zasięg 200 metrów.</div>
+      </div>
+    `);
+  }
+
+  document.getElementById("center-gps-btn").addEventListener("click", () => {
+    polandMap.flyTo([userLocation.lat, userLocation.lng], 16, { duration: 0.7 });
+    showToast("Wyśrodkowano na Twoim GPS");
+  });
+
+  document.getElementById("map-globe-btn").addEventListener("click", () => {
+    if (window.JCGlobe) window.JCGlobe.reopenGlobe();
+  });
+  document.getElementById("home-open-globe-btn").addEventListener("click", () => {
+    if (window.JCGlobe) window.JCGlobe.reopenGlobe();
+  });
+
+  window.addEventListener("jc:location-ready", (e) => {
+    if (!e.detail) return;
+    userLocation = { lat: e.detail.lat, lng: e.detail.lng };
+    ensureNearbyDemoSpot(userLocation.lat, userLocation.lng);
+    renderUserPin();
+    renderAllUI();
+  });
+
+  window.addEventListener("jc:globe-complete", (e) => {
+    if (e.detail) {
+      userLocation = { lat: e.detail.lat, lng: e.detail.lng };
+    }
+    setTimeout(() => {
+      polandMap.invalidateSize();
+      renderUserPin();
+      renderAllUI();
+      polandMap.setView([userLocation.lat, userLocation.lng], 15, { animate: true });
+    }, 90);
+  });
+
+  const gmapsModal = document.getElementById("gmaps-modal");
+  let gmapsTarget = null;
+
+  window.askGoogleMapsNavigation = function (spotId) {
+    const spot = spots.find((s) => s.id === spotId);
+    if (!spot) return;
+    gmapsTarget = spot;
+    document.getElementById("gmaps-modal-text").innerHTML =
+      `Czy chcesz przejść do Google Maps i uruchomić nawigację do punktu <strong>${spot.city}</strong> (${spot.lat.toFixed(5)}, ${spot.lng.toFixed(5)})?`;
+    gmapsModal.classList.add("open");
+  };
+
+  document.getElementById("gmaps-cancel-btn").addEventListener("click", () => {
+    gmapsModal.classList.remove("open");
+  });
+
+  document.getElementById("gmaps-confirm-btn").addEventListener("click", () => {
+    if (!gmapsTarget) return;
+    const url = `https://www.google.com/maps/dir/?api=1&destination=${gmapsTarget.lat},${gmapsTarget.lng}`;
+    window.open(url, "_blank", "noopener,noreferrer");
+    gmapsModal.classList.remove("open");
+  });
+
+  document.querySelectorAll(".sort-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      listSortMode = btn.dataset.sort;
+      document.querySelectorAll(".sort-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      renderAllUI();
+    });
+  });
+
+  document.getElementById("home-load-more-btn").addEventListener("click", () => {
+    homeVisibleLimit += 10;
+    renderAllUI();
+  });
+
+  function renderAllUI() {
+    const verifiedSpots = spots.filter((s) => s.status === "verified");
+    const pendingSpots = spots.filter((s) => s.status === "pending");
+    const votingChallenges = challenges.filter((c) => c.status === "voting");
+
+    Object.values(markersById).forEach((m) => polandMap.removeLayer(m));
+    markersById = {};
+
+    verifiedSpots.forEach((spot) => {
+      const dist = getDistanceMeters(userLocation.lat, userLocation.lng, spot.lat, spot.lng);
+      const inRange = dist <= 200;
+      const icon = L.divIcon({
+        className: "",
+        html: `<div class="custom-pin verified"></div>`,
+        iconSize: [20, 20],
+        iconAnchor: [10, 10],
+        popupAnchor: [0, -12]
+      });
+      const marker = L.marker([spot.lat, spot.lng], { icon }).addTo(polandMap);
+
+      const photosHtml = (spot.photos || [])
+        .slice(0, 2)
+        .map((src) => `<img class="popup-img" src="${mediaToUrl(src)}" alt="Zdjęcie" />`)
+        .join("");
+
+      const popupHtml = `
+        <div class="popup-box">
+          <strong style="font-size:0.93rem;display:block;margin-bottom:4px;">${spot.city}</strong>
+          <div class="popup-gallery ${spot.photos.length < 2 ? "single" : ""}">${photosHtml}</div>
+          <div class="popup-meta">
+            <strong>Ostatnio widziano:</strong> <span style="color:#60a5fa;">${spot.lastSeen}</span><br/>
+            <strong>Odległość:</strong> <span style="color:${inRange ? "#4ade80" : "#f8fafc"};font-weight:700;">${formatDist(dist)}</span><br/>
+            <strong>Potwierdzenia:</strong> ${spot.confirmations}<br/>
+            <strong>Zgłosił:</strong> ${spot.reporter}<br/>
+            ${spot.desc}
+          </div>
+          <div class="popup-btn-grid">
+            <button class="btn btn-green btn-xs" onclick="openConfirmModal(${spot.id})">Potwierdź</button>
+            <button class="btn btn-ghost btn-xs" onclick="askGoogleMapsNavigation(${spot.id})">Nawiguj</button>
+          </div>
+          <button class="btn btn-amber btn-full btn-sm" onclick="window.JCBounty.openBountyFlow(${spot.id})">
+            Przyjmij zlecenie (+150 XP)
+          </button>
+        </div>
+      `;
+      marker.bindPopup(popupHtml);
+      markersById[spot.id] = marker;
+    });
+
+    document.getElementById("map-status-chip").textContent = `Na mapie: ${verifiedSpots.length}`;
+    document.getElementById("stat-verified-count").textContent = verifiedSpots.length;
+    document.getElementById("stat-challenges-count").textContent = votingChallenges.length;
+
+    const chBadge = document.getElementById("challenges-nav-badge");
+    if (votingChallenges.length > 0) {
+      chBadge.textContent = votingChallenges.length;
+      chBadge.classList.add("show");
+    } else {
+      chBadge.classList.remove("show");
+    }
+
+    if (verifiedSpots.length > 0) {
+      const minDist = Math.min(
+        ...verifiedSpots.map((s) => getDistanceMeters(userLocation.lat, userLocation.lng, s.lat, s.lng))
+      );
+      document.getElementById("stat-nearest-dist").textContent = formatDist(minDist);
+    } else {
+      document.getElementById("stat-nearest-dist").textContent = "--";
+    }
+
+    const buildSpotCard = (spot) => {
+      const dist = getDistanceMeters(userLocation.lat, userLocation.lng, spot.lat, spot.lng);
+      const inRange = dist <= 200;
+      const thumbs = (spot.photos || []).map((p) => `<img src="${mediaToUrl(p)}" alt="Zdjęcie" />`).join("");
+      return `
+        <div class="spot-card">
+          <div class="spot-top">
+            <div>
+              <div class="spot-name">${spot.city}</div>
+              <div style="font-size:0.75rem;color:var(--muted);margin-top:2px;">Zgłosił: ${spot.reporter} | Ostatnio: ${spot.lastSeen}</div>
+            </div>
+            <span class="tag ${inRange ? "tag-green" : "tag-blue"}">${formatDist(dist)}</span>
+          </div>
+          <div style="font-size:0.83rem;color:#d4d4d8;line-height:1.45;">${spot.desc}</div>
+          <div class="spot-photos-row">${thumbs}</div>
+          <div class="spot-footer">
+            <span>Potwierdzenia: <strong style="color:var(--text);">${spot.confirmations}</strong></span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-ghost btn-xs" onclick="askGoogleMapsNavigation(${spot.id})">Nawiguj</button>
+              <button class="btn btn-green btn-xs" onclick="openConfirmModal(${spot.id})">Potwierdź</button>
+              <button class="btn btn-amber btn-xs" onclick="window.JCBounty.openBountyFlow(${spot.id})">Przyjmij zlecenie</button>
+            </div>
+          </div>
+        </div>
+      `;
+    };
+
+    const sortedByNewest = [...verifiedSpots].sort((a, b) => (b.createdAtTs || b.id) - (a.createdAtTs || a.id));
+    const sortedByNearest = [...verifiedSpots].sort(
+      (a, b) =>
+        getDistanceMeters(userLocation.lat, userLocation.lng, a.lat, a.lng) -
+        getDistanceMeters(userLocation.lat, userLocation.lng, b.lat, b.lng)
+    );
+
+    const listSpots = listSortMode === "newest" ? sortedByNewest : sortedByNearest;
+    document.getElementById("spots-list-container").innerHTML = listSpots.length
+      ? listSpots.map(buildSpotCard).join("")
+      : `<div class="stat-box" style="text-align:center;color:var(--muted);">Brak zatwierdzonych punktów.</div>`;
+
+    const homeSlice = sortedByNewest.slice(0, homeVisibleLimit);
+    document.getElementById("home-feed-count").textContent = `${homeSlice.length} z ${sortedByNewest.length}`;
+    document.getElementById("home-recent-feed").innerHTML = homeSlice.length
+      ? homeSlice.map(buildSpotCard).join("")
+      : `<div class="stat-box" style="text-align:center;color:var(--muted);">Brak punktów na mapie.</div>`;
+
+    const loadMoreWrap = document.getElementById("home-load-more-wrap");
+    if (sortedByNewest.length > homeVisibleLimit) {
+      const remaining = Math.min(10, sortedByNewest.length - homeVisibleLimit);
+      document.getElementById("home-load-more-btn").textContent = `Więcej (+${remaining})`;
+      loadMoreWrap.style.display = "flex";
+    } else {
+      loadMoreWrap.style.display = "none";
+    }
+
+    renderChallengesUI();
+    renderProfileAndAdmin(pendingSpots);
+  }
+
+  function renderChallengesUI() {
+    const container = document.getElementById("challenges-list-container");
+    if (challenges.length === 0) {
+      container.innerHTML = `<div class="stat-box" style="text-align:center;color:var(--muted);">Brak przesłanych wyzwań. Przyjmij zlecenie z mapy, aby dodać pierwsze.</div>`;
+      return;
+    }
+
+    container.innerHTML = challenges
+      .map((ch) => {
+        const total = ch.yesCount + ch.noCount;
+        const pct = total > 0 ? Math.round((ch.yesCount / total) * 100) : 0;
+        const userKey = currentUser ? currentUser.username.toLowerCase() : null;
+        const myVote = userKey && ch.voters ? ch.voters[userKey] : null;
+        const isAdmin = currentUser && currentUser.role === "admin";
+
+        let statusTag = `<span class="tag tag-amber">Głosowanie</span>`;
+        if (ch.status === "approved") statusTag = `<span class="tag tag-green">Zaliczone (+150 XP)</span>`;
+        if (ch.status === "rejected") statusTag = `<span class="tag tag-red">Odrzucone</span>`;
+
+        let mediaHtml = "";
+        if (ch.video) mediaHtml += `<video controls playsinline src="${mediaToUrl(ch.video)}"></video>`;
+        if (ch.audio) mediaHtml += `<audio controls src="${mediaToUrl(ch.audio)}"></audio>`;
+        if (ch.photo) mediaHtml += `<img src="${mediaToUrl(ch.photo)}" alt="Dowód zadania" />`;
+
+        const votingControls =
+          ch.status === "voting"
+            ? `
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;">
+            <button class="btn ${myVote === "yes" ? "btn-green" : "btn-ghost"} btn-sm" onclick="voteChallenge(${ch.id}, 'yes')" ${myVote ? "disabled" : ""}>
+              Wykonane dobrze (${ch.yesCount})
+            </button>
+            <button class="btn ${myVote === "no" ? "btn-danger" : "btn-ghost"} btn-sm" onclick="voteChallenge(${ch.id}, 'no')" ${myVote ? "disabled" : ""}>
+              Nie zaliczone (${ch.noCount})
+            </button>
+          </div>
+          ${myVote ? `<div style="font-size:0.73rem;color:var(--muted);margin-top:6px;text-align:center;">Twój głos został zapisany</div>` : ""}
+        `
+            : "";
+
+        const adminControls =
+          ch.status === "voting" && isAdmin
+            ? `
+          <div style="display:flex;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+            <button class="btn btn-green btn-xs" style="flex:1;" onclick="adminApproveChallenge(${ch.id})">Admin: Zatwierdź (+150 XP)</button>
+            <button class="btn btn-danger btn-xs" style="flex:1;" onclick="adminRejectChallenge(${ch.id})">Admin: Odrzuć</button>
+          </div>
+        `
+            : "";
+
+        return `
+          <div class="challenge-card">
+            <div class="spot-top">
+              <div>
+                <div class="spot-name">Anonimowy Łowca ${ch.anonCode}</div>
+                <div style="font-size:0.75rem;color:var(--muted);margin-top:2px;">${ch.spotCity} | ${ch.createdAt}</div>
+              </div>
+              ${statusTag}
+            </div>
+
+            <div class="challenge-task-box">
+              <div style="font-size:0.7rem;font-weight:700;color:#60a5fa;text-transform:uppercase;margin-bottom:4px;">Zadanie #${ch.taskNumber}</div>
+              ${ch.taskText}
+            </div>
+
+            <div class="challenge-media-wrap">${mediaHtml}</div>
+
+            <div style="display:flex;justify-content:space-between;font-size:0.75rem;color:#a1a1aa;margin-top:6px;">
+              <span>Głosów: <strong style="color:var(--text);">${total}</strong> (wymagane &gt;10)</span>
+              <span>Na Tak: <strong style="color:${pct >= 70 ? "#4ade80" : "var(--text)"};">${pct}%</strong> (min. 70%)</span>
+            </div>
+            <div class="vote-bar-bg">
+              <div class="vote-bar-fill" style="width:${pct}%"></div>
+            </div>
+
+            ${votingControls}
+            ${adminControls}
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  function awardChallengeAuthor(ch) {
+    const key = (ch.authorUsername || "").toLowerCase();
+    if (usersDB[key]) {
+      usersDB[key].xp = (usersDB[key].xp || 0) + 150;
+      usersDB[key].missions = (usersDB[key].missions || 0) + 1;
+      if (currentUser && currentUser.username.toLowerCase() === key) {
+        currentUser = { ...usersDB[key] };
+      }
+    }
+  }
+
+  window.voteChallenge = async function (challengeId, choice) {
+    if (!requireLogin("głosować na wyzwania")) return;
+    const ch = challenges.find((c) => c.id === challengeId);
+    if (!ch || ch.status !== "voting") return;
+    const key = currentUser.username.toLowerCase();
+    if (!ch.voters) ch.voters = {};
+    if (ch.voters[key]) {
+      showToast("Już oddałeś głos na to wyzwanie");
+      return;
+    }
+
+    ch.voters[key] = choice;
+    if (choice === "yes") ch.yesCount += 1;
+    else ch.noCount += 1;
+
+    const total = ch.yesCount + ch.noCount;
+    const ratio = total > 0 ? ch.yesCount / total : 0;
+
+    if (total > 10 && ratio >= 0.7) {
+      ch.status = "approved";
+      awardChallengeAuthor(ch);
+      showToast("Próg przekroczony (>10 głosów i >=70% Tak) — przyznano 150 XP");
+    } else {
+      showToast("Głos został zapisany");
+    }
+
+    await persistAll();
+    renderAllUI();
+  };
+
+  window.adminApproveChallenge = async function (challengeId) {
+    if (!currentUser || currentUser.role !== "admin") return;
+    const ch = challenges.find((c) => c.id === challengeId);
+    if (!ch || ch.status !== "voting") return;
+    ch.status = "approved";
+    awardChallengeAuthor(ch);
+    await persistAll();
+    renderAllUI();
+    showToast("Admin zatwierdził wyzwanie (+150 XP dla autora)");
+  };
+
+  window.adminRejectChallenge = async function (challengeId) {
+    if (!currentUser || currentUser.role !== "admin") return;
+    const ch = challenges.find((c) => c.id === challengeId);
+    if (!ch || ch.status !== "voting") return;
+    ch.status = "rejected";
+    await persistAll();
+    renderAllUI();
+    showToast("Admin odrzucił wyzwanie");
+  };
+
+  async function applyMissionPenalty(username) {
+    const key = (username || (currentUser && currentUser.username) || "").toLowerCase();
+    if (key && usersDB[key]) {
+      const oldRank = getRankInfo(usersDB[key].xp || 0).current.name;
+      usersDB[key].xp = Math.max(0, (usersDB[key].xp || 0) - 150);
+      const newRank = getRankInfo(usersDB[key].xp).current.name;
+      if (currentUser && currentUser.username.toLowerCase() === key) {
+        currentUser = { ...usersDB[key] };
+      }
+      await persistAll();
+      renderAllUI();
+      if (oldRank !== newRank) {
+        showToast(`Czas minął: -150 XP. Spadek rangi na: ${newRank}`);
+      } else {
+        showToast("Czas 20 minut na zlecenie minął — straciłeś 150 XP");
+      }
+    } else {
+      showToast("Czas 20 minut na zlecenie minął");
+    }
+  }
+
+  function setupCitySearch(inputEl, resultsEl, onSelect) {
+    function renderOptions(query) {
+      const q = (query || "").trim().toLowerCase();
+      const matches = POLISH_CITIES.filter(
+        (c) => c.name.toLowerCase().includes(q) || c.region.toLowerCase().includes(q)
+      ).slice(0, 8);
+
+      if (matches.length === 0) {
+        resultsEl.innerHTML = `<div class="city-option" style="color:var(--muted);cursor:default;">Brak wyników</div>`;
+      } else {
+        resultsEl.innerHTML = matches
+          .map(
+            (c) => `
+          <div class="city-option" data-city="${c.name}">
+            <strong>${c.name}</strong>
+            <span>${c.region}</span>
+          </div>
+        `
+          )
+          .join("");
+        resultsEl.querySelectorAll(".city-option[data-city]").forEach((opt) => {
+          opt.addEventListener("click", () => {
+            const chosen = POLISH_CITIES.find((c) => c.name === opt.dataset.city);
+            if (!chosen) return;
+            inputEl.value = chosen.name;
+            resultsEl.classList.remove("open");
+            onSelect(chosen);
+          });
+        });
+      }
+      resultsEl.classList.add("open");
+    }
+
+    inputEl.addEventListener("focus", () => renderOptions(inputEl.value));
+    inputEl.addEventListener("input", () => renderOptions(inputEl.value));
+    document.addEventListener("click", (e) => {
+      if (!inputEl.contains(e.target) && !resultsEl.contains(e.target)) {
+        resultsEl.classList.remove("open");
+      }
+    });
+  }
+
+  const tabLoginBtn = document.getElementById("tab-login-btn");
+  const tabRegisterBtn = document.getElementById("tab-register-btn");
+  const loginForm = document.getElementById("login-form");
+  const regWizard = document.getElementById("register-wizard");
+
+  tabLoginBtn.addEventListener("click", () => {
+    tabLoginBtn.classList.add("active");
+    tabRegisterBtn.classList.remove("active");
+    loginForm.style.display = "block";
+    regWizard.style.display = "none";
+  });
+
+  tabRegisterBtn.addEventListener("click", () => {
+    tabRegisterBtn.classList.add("active");
+    tabLoginBtn.classList.remove("active");
+    loginForm.style.display = "none";
+    regWizard.style.display = "block";
+    updateRegWizardUI();
+  });
+
+  loginForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const id = document.getElementById("login-identifier").value.trim().toLowerCase();
+    const pw = document.getElementById("login-password").value.trim();
+    if (!id || !pw) return;
+
+    let record = usersDB[id];
+    if (!record) {
+      record = Object.values(usersDB).find((u) => (u.email || "").toLowerCase() === id);
+    }
+    if (!record || record.password !== pw) {
+      showToast("Błędny login, e-mail lub hasło");
+      return;
+    }
+
+    currentUser = { ...record };
+    await persistAll();
+    document.getElementById("login-identifier").value = "";
+    document.getElementById("login-password").value = "";
+    showToast(record.role === "admin" ? "Zalogowano jako Administrator" : `Zalogowano jako ${record.username}`);
+    renderAllUI();
+    animateProfileStats();
+  });
+
+  let regStep = 1;
+  let regSelectedCity = null;
+  const regEmail = document.getElementById("reg-email");
+  const regUsername = document.getElementById("reg-username");
+  const regPassword = document.getElementById("reg-password");
+  const regPasswordConfirm = document.getElementById("reg-password-confirm");
+  const regPrevBtn = document.getElementById("reg-prev-btn");
+  const regNextBtn = document.getElementById("reg-next-btn");
+
+  function evalPasswordStrength(pw) {
+    let score = 0;
+    if (pw.length >= 6) score += 1;
+    if (pw.length >= 10) score += 1;
+    if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score += 1;
+    if (/\d/.test(pw)) score += 1;
+    if (/[^A-Za-z0-9]/.test(pw)) score += 1;
+    return score;
+  }
+
+  function updateRegWizardUI() {
+    document.getElementById("reg-step-label").textContent = `Krok ${regStep} z 3`;
+    for (let i = 1; i <= 3; i++) {
+      document.getElementById(`rstep-${i}`).classList.toggle("active", i === regStep);
+      const bar = document.getElementById(`rbar-${i}`);
+      bar.classList.toggle("done", i < regStep);
+      bar.classList.toggle("current", i === regStep);
+    }
+
+    regPrevBtn.style.visibility = regStep === 1 ? "hidden" : "visible";
+    regNextBtn.textContent = regStep === 3 ? "Załóż konto" : "Dalej";
+
+    if (regStep === 1) {
+      const emailVal = regEmail.value.trim();
+      const nickVal = regUsername.value.trim();
+      const errEl = document.getElementById("reg-step1-error");
+      const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal);
+      const nickOk = nickVal.length >= 3 && /^[a-zA-Z0-9_.-]+$/.test(nickVal);
+      const nickTaken = Boolean(usersDB[nickVal.toLowerCase()]);
+      const emailTaken = Object.values(usersDB).some(
+        (u) => (u.email || "").toLowerCase() === emailVal.toLowerCase()
+      );
+
+      let err = "";
+      if (emailVal && !emailOk) err = "Podaj poprawny adres e-mail.";
+      else if (emailTaken) err = "Ten adres e-mail ma już konto.";
+      else if (nickVal && !nickOk) err = "Nick: min. 3 znaki (litery, cyfry, _ . -).";
+      else if (nickTaken) err = "Ten nick jest już zajęty.";
+      errEl.textContent = err;
+
+      regNextBtn.disabled = !(emailOk && nickOk && !nickTaken && !emailTaken);
+    }
+
+    if (regStep === 2) {
+      const pw = regPassword.value;
+      const pw2 = regPasswordConfirm.value;
+      const score = evalPasswordStrength(pw);
+      const bar = document.getElementById("pw-strength-bar");
+      const lbl = document.getElementById("pw-strength-label");
+      const errEl = document.getElementById("reg-step2-error");
+
+      const widths = ["0%", "25%", "45%", "68%", "86%", "100%"];
+      const colors = ["transparent", "#ef4444", "#f59e0b", "#eab308", "#22c55e", "#3b82f6"];
+      const labels = ["brak", "bardzo słabe", "słabe", "średnie", "dobre", "bardzo silne"];
+
+      bar.style.width = widths[score];
+      bar.style.backgroundColor = colors[score];
+      lbl.textContent = `Siła hasła: ${labels[score]}`;
+
+      let err = "";
+      if (pw && pw.length < 6) err = "Hasło musi mieć minimum 6 znaków.";
+      else if (pw2 && pw !== pw2) err = "Hasła nie są identyczne.";
+      errEl.textContent = err;
+
+      regNextBtn.disabled = !(pw.length >= 6 && pw === pw2);
+    }
+
+    if (regStep === 3) {
+      const pill = document.getElementById("reg-selected-city");
+      if (regSelectedCity) {
+        pill.textContent = `Wybrana lokalizacja główna: ${regSelectedCity.name} (${regSelectedCity.region})`;
+        pill.style.display = "block";
+      } else {
+        pill.style.display = "none";
+      }
+      regNextBtn.disabled = !regSelectedCity;
+    }
+  }
+
+  [regEmail, regUsername, regPassword, regPasswordConfirm].forEach((el) => {
+    el.addEventListener("input", updateRegWizardUI);
+  });
+
+  setupCitySearch(
+    document.getElementById("reg-city-search"),
+    document.getElementById("reg-city-results"),
+    (chosen) => {
+      regSelectedCity = chosen;
+      updateRegWizardUI();
+    }
+  );
+
+  regPrevBtn.addEventListener("click", () => {
+    if (regStep > 1) {
+      regStep -= 1;
+      updateRegWizardUI();
+    }
+  });
+
+  regNextBtn.addEventListener("click", async () => {
+    if (regStep < 3) {
+      regStep += 1;
+      updateRegWizardUI();
+      return;
+    }
+
+    const username = regUsername.value.trim();
+    const email = regEmail.value.trim();
+    const password = regPassword.value;
+    const key = username.toLowerCase();
+
+    const newUser = {
+      username,
+      email,
+      password,
+      role: "player",
+      xp: 50,
+      reports: 0,
+      missions: 0,
+      confirms: 0,
+      bio: "",
+      avatar: "",
+      homeCity: regSelectedCity ? regSelectedCity.name : "Poznań"
+    };
+
+    usersDB[key] = newUser;
+    currentUser = { ...newUser };
+    await persistAll();
+
+    regStep = 1;
+    regSelectedCity = null;
+    regEmail.value = "";
+    regUsername.value = "";
+    regPassword.value = "";
+    regPasswordConfirm.value = "";
+    document.getElementById("reg-city-search").value = "";
+
+    showToast(`Konto utworzone. Witaj, ${username}`);
+    renderAllUI();
+    animateProfileStats();
+  });
+
+  document.getElementById("logout-btn").addEventListener("click", async () => {
+    currentUser = null;
+    await persistAll();
+    showToast("Wylogowano");
+    renderAllUI();
+  });
+
+  const avatarInput = document.getElementById("avatar-file-input");
+  const cropModal = document.getElementById("crop-modal");
+  const cropStage = document.getElementById("crop-stage");
+  const cropCanvas = document.getElementById("crop-canvas");
+  const cropCtx = cropCanvas.getContext("2d");
+  const cropZoom = document.getElementById("crop-zoom");
+
+  let cropImage = null;
+  let cropScale = 1;
+  let cropBaseScale = 1;
+  let cropOffsetX = 0;
+  let cropOffsetY = 0;
+  let isDraggingCrop = false;
+  let cropDragStart = { x: 0, y: 0 };
+
+  function clampCropOffsets() {
+    if (!cropImage) return;
+    const drawW = cropImage.width * cropBaseScale * cropScale;
+    const drawH = cropImage.height * cropBaseScale * cropScale;
+    const maxX = Math.max(0, (drawW - 280) / 2);
+    const maxY = Math.max(0, (drawH - 280) / 2);
+    cropOffsetX = Math.max(-maxX, Math.min(maxX, cropOffsetX));
+    cropOffsetY = Math.max(-maxY, Math.min(maxY, cropOffsetY));
+  }
+
+  function drawCropCanvas() {
+    if (!cropImage) return;
+    clampCropOffsets();
+    const drawW = cropImage.width * cropBaseScale * cropScale;
+    const drawH = cropImage.height * cropBaseScale * cropScale;
+    const x = 140 - drawW / 2 + cropOffsetX;
+    const y = 140 - drawH / 2 + cropOffsetY;
+
+    cropCtx.clearRect(0, 0, 280, 280);
+    cropCtx.fillStyle = "#000000";
+    cropCtx.fillRect(0, 0, 280, 280);
+    cropCtx.drawImage(cropImage, x, y, drawW, drawH);
+  }
+
+  document.getElementById("profile-avatar-btn").addEventListener("click", () => avatarInput.click());
+  document.getElementById("change-avatar-btn").addEventListener("click", () => avatarInput.click());
+
+  avatarInput.addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file || !currentUser) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        cropImage = img;
+        cropBaseScale = Math.max(280 / img.width, 280 / img.height);
+        cropScale = 1;
+        cropOffsetX = 0;
+        cropOffsetY = 0;
+        cropZoom.value = "1";
+        drawCropCanvas();
+        cropModal.classList.add("open");
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+    avatarInput.value = "";
+  });
+
+  cropStage.addEventListener("pointerdown", (e) => {
+    isDraggingCrop = true;
+    cropDragStart = { x: e.clientX - cropOffsetX, y: e.clientY - cropOffsetY };
+    cropStage.setPointerCapture(e.pointerId);
+  });
+
+  cropStage.addEventListener("pointermove", (e) => {
+    if (!isDraggingCrop) return;
+    cropOffsetX = e.clientX - cropDragStart.x;
+    cropOffsetY = e.clientY - cropDragStart.y;
+    drawCropCanvas();
+  });
+
+  cropStage.addEventListener("pointerup", () => {
+    isDraggingCrop = false;
+  });
+
+  cropZoom.addEventListener("input", () => {
+    cropScale = parseFloat(cropZoom.value) || 1;
+    drawCropCanvas();
+  });
+
+  document.getElementById("crop-cancel-btn").addEventListener("click", () => {
+    cropModal.classList.remove("open");
+  });
+
+  document.getElementById("crop-save-btn").addEventListener("click", async () => {
+    if (!cropImage || !currentUser) return;
+    const out = document.createElement("canvas");
+    out.width = 256;
+    out.height = 256;
+    const outCtx = out.getContext("2d");
+    outCtx.drawImage(cropCanvas, 0, 0, 280, 280, 0, 0, 256, 256);
+    const dataUrl = out.toDataURL("image/jpeg", 0.86);
+
+    const key = currentUser.username.toLowerCase();
+    currentUser.avatar = dataUrl;
+    if (usersDB[key]) usersDB[key].avatar = dataUrl;
+    await persistAll();
+    cropModal.classList.remove("open");
+    renderAllUI();
+    showToast("Avatar został wykadrowany i zapisany");
+  });
+
+  const bioEditorWrap = document.getElementById("bio-editor-wrap");
+  const bioInput = document.getElementById("profile-bio-input");
+  const cityEditorWrap = document.getElementById("city-editor-wrap");
+  const profileCitySearch = document.getElementById("profile-city-search");
+
+  document.getElementById("toggle-bio-btn").addEventListener("click", () => {
+    if (!currentUser) return;
+    cityEditorWrap.style.display = "none";
+    bioInput.value = currentUser.bio || "";
+    bioEditorWrap.style.display = bioEditorWrap.style.display === "none" ? "block" : "none";
+  });
+
+  document.getElementById("cancel-bio-btn").addEventListener("click", () => {
+    bioEditorWrap.style.display = "none";
+  });
+
+  document.getElementById("save-bio-btn").addEventListener("click", async () => {
+    if (!currentUser) return;
+    const text = bioInput.value.trim();
+    const key = currentUser.username.toLowerCase();
+    currentUser.bio = text;
+    if (usersDB[key]) usersDB[key].bio = text;
+    await persistAll();
+    bioEditorWrap.style.display = "none";
+    renderAllUI();
+    showToast("Zapisano bio");
+  });
+
+  document.getElementById("toggle-city-btn").addEventListener("click", () => {
+    if (!currentUser) return;
+    bioEditorWrap.style.display = "none";
+    profileCitySearch.value = currentUser.homeCity || "";
+    cityEditorWrap.style.display = cityEditorWrap.style.display === "none" ? "block" : "none";
+  });
+
+  document.getElementById("cancel-city-btn").addEventListener("click", () => {
+    cityEditorWrap.style.display = "none";
+  });
+
+  setupCitySearch(
+    profileCitySearch,
+    document.getElementById("profile-city-results"),
+    async (chosen) => {
+      if (!currentUser) return;
+      const key = currentUser.username.toLowerCase();
+      currentUser.homeCity = chosen.name;
+      if (usersDB[key]) usersDB[key].homeCity = chosen.name;
+      await persistAll();
+      cityEditorWrap.style.display = "none";
+      renderAllUI();
+      showToast(`Lokalizacja główna zmieniona na: ${chosen.name}`);
+    }
+  );
+
+  function renderProfileAndAdmin(pendingSpots) {
+    const authSec = document.getElementById("auth-section");
+    const loggedSec = document.getElementById("logged-profile-section");
+    const logoutBtn = document.getElementById("logout-btn");
+    const adminSec = document.getElementById("admin-section");
+    const homePill = document.getElementById("home-user-pill");
+    const navBadge = document.getElementById("profile-nav-badge");
+
+    if (!currentUser) {
+      authSec.style.display = "block";
+      loggedSec.style.display = "none";
+      logoutBtn.style.display = "none";
+      homePill.textContent = "Gość";
+      navBadge.classList.remove("show");
+      return;
+    }
+
+    const key = currentUser.username.toLowerCase();
+    if (usersDB[key]) currentUser = { ...usersDB[key] };
+
+    authSec.style.display = "none";
+    loggedSec.style.display = "block";
+    logoutBtn.style.display = "inline-flex";
+    homePill.textContent = currentUser.username;
+
+    document.getElementById("profile-username").textContent = currentUser.username;
+    document.getElementById("profile-role-tag").textContent = currentUser.role === "admin" ? "ADMIN" : "ŁOWCA";
+    document.getElementById("profile-email-display").textContent = currentUser.email || "";
+    document.getElementById("profile-home-city").textContent = currentUser.homeCity || "Nie wybrano miasta";
+    document.getElementById("profile-bio-display").textContent =
+      currentUser.bio || "Brak opisu bio. Kliknij „Edytuj bio”, aby coś dodać.";
+
+    const rankInfo = getRankInfo(currentUser.xp || 0);
+    const rankBadgeEl = document.getElementById("profile-rank-badge");
+    rankBadgeEl.className = `rank-badge-wrap ${rankInfo.current.cls}`;
+    rankBadgeEl.innerHTML = `<div class="rank-icon-box">${rankInfo.current.icon}</div><span>${rankInfo.current.name}</span>`;
+    document.getElementById("rank-progress-text").textContent = rankInfo.progressText;
+    document.getElementById("rank-progress-bar").style.width = `${rankInfo.pct}%`;
+
+    const avImg = document.getElementById("profile-avatar-img");
+    const avLetter = document.getElementById("profile-avatar-letter");
+    if (currentUser.avatar) {
+      avImg.src = currentUser.avatar;
+      avImg.style.display = "block";
+      avLetter.style.display = "none";
+    } else {
+      avImg.style.display = "none";
+      avLetter.style.display = "block";
+      avLetter.textContent = currentUser.username.charAt(0).toUpperCase();
+    }
+
+    document.getElementById("pstat-xp").textContent = currentUser.xp || 0;
+    document.getElementById("pstat-reports").textContent = currentUser.reports || 0;
+    document.getElementById("pstat-missions").textContent = currentUser.missions || 0;
+    document.getElementById("pstat-confirms").textContent = currentUser.confirms || 0;
+
+    if (currentUser.role === "admin") {
+      adminSec.style.display = "block";
+      document.getElementById("admin-queue-badge").textContent = `${pendingSpots.length} oczekuje`;
+      if (pendingSpots.length > 0) {
+        navBadge.textContent = pendingSpots.length;
+        navBadge.classList.add("show");
+      } else {
+        navBadge.classList.remove("show");
+      }
+
+      const queueEl = document.getElementById("admin-queue-list");
+      if (pendingSpots.length === 0) {
+        queueEl.innerHTML = `<div style="font-size:0.84rem;color:var(--muted);padding:10px 0;">Brak zgłoszeń w kolejce.</div>`;
+      } else {
+        queueEl.innerHTML = pendingSpots
+          .map((spot) => {
+            const pics = (spot.photos || []).map((p) => `<img src="${mediaToUrl(p)}" alt="Dowód" />`).join("");
+            return `
+              <div class="spot-card" style="background:var(--oled);">
+                <div class="spot-top">
+                  <div>
+                    <div class="spot-name">${spot.city}</div>
+                    <div style="font-size:0.75rem;color:var(--muted);">Autor: ${spot.reporter} | GPS: ${spot.lat}, ${spot.lng}</div>
+                  </div>
+                  <span class="tag tag-amber">${spot.photos.length} zdjęcia</span>
+                </div>
+                <div style="font-size:0.82rem;color:#d4d4d8;margin-bottom:6px;">${spot.desc}</div>
+                <div class="spot-photos-row">${pics}</div>
+                <div style="display:flex;gap:8px;margin-top:12px;">
+                  <button class="btn btn-green btn-sm" style="flex:1;" onclick="adminApproveSpot(${spot.id})">Zatwierdź (+100 XP dla autora)</button>
+                  <button class="btn btn-danger btn-sm" style="flex:1;" onclick="adminRejectSpot(${spot.id})">Odrzuć</button>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+      }
+    } else {
+      adminSec.style.display = "none";
+      navBadge.classList.remove("show");
+    }
+  }
+
+  window.adminApproveSpot = async function (id) {
+    if (!currentUser || currentUser.role !== "admin") return;
+    const spot = spots.find((s) => s.id === id);
+    if (!spot) return;
+    spot.status = "verified";
+    spot.lastSeen = "Właśnie zatwierdzono";
+    spot.createdAtTs = Date.now();
+
+    const authorKey = (spot.reporter || "").toLowerCase();
+    if (usersDB[authorKey]) {
+      usersDB[authorKey].xp = (usersDB[authorKey].xp || 0) + 100;
+      usersDB[authorKey].reports = (usersDB[authorKey].reports || 0) + 1;
+      if (currentUser.username.toLowerCase() === authorKey) {
+        currentUser = { ...usersDB[authorKey] };
+      }
+    }
+
+    await persistAll();
+    renderAllUI();
+    showToast(`Zatwierdzono na mapę. Autor (${spot.reporter}) otrzymał +100 XP`);
+  };
+
+  window.adminRejectSpot = async function (id) {
+    if (!currentUser || currentUser.role !== "admin") return;
+    spots = spots.filter((s) => s.id !== id);
+    await persistAll();
+    renderAllUI();
+    showToast("Zgłoszenie odrzucone");
+  };
+
+  function requireLogin(actionText) {
+    if (!currentUser) {
+      showToast(`Zaloguj się lub załóż konto, aby ${actionText}`);
+      switchTab("screen-profile");
+      return false;
+    }
+    return true;
+  }
+
+  const wizardModal = document.getElementById("wizard-modal");
+  const wizPrevBtn = document.getElementById("wiz-prev-btn");
+  const wizNextBtn = document.getElementById("wiz-next-btn");
+  const wizPhotoInput = document.getElementById("wiz-photo-input");
+  const pickingBanner = document.getElementById("picking-banner");
+
+  let wizardStep = 1;
+  let draftReport = { lat: userLocation.lat, lng: userLocation.lng, city: "", desc: "", photos: [] };
+
+  function openReportWizard(resetDraft = true) {
+    if (!requireLogin("zgłosić punkt")) return;
+    if (resetDraft) {
+      wizardStep = 1;
+      draftReport = { lat: userLocation.lat, lng: userLocation.lng, city: "", desc: "", photos: [] };
+      document.getElementById("wiz-city").value = "";
+      document.getElementById("wiz-desc").value = "";
+    }
+    updateWizardUI();
+    wizardModal.classList.add("open");
+  }
+
+  document.getElementById("home-start-report-btn").addEventListener("click", () => openReportWizard(true));
+  document.getElementById("map-add-wizard-btn").addEventListener("click", () => openReportWizard(true));
+  document.getElementById("list-report-btn").addEventListener("click", () => openReportWizard(true));
+  document.getElementById("home-goto-map-btn").addEventListener("click", () => switchTab("screen-map"));
+
+  function updateWizardUI() {
+    document.getElementById("wizard-step-label").textContent = `Krok ${wizardStep} z 4`;
+    for (let i = 1; i <= 4; i++) {
+      document.getElementById(`wstep-${i}`).classList.toggle("active", i === wizardStep);
+      const bar = document.getElementById(`wbar-${i}`);
+      bar.classList.toggle("done", i < wizardStep);
+      bar.classList.toggle("current", i === wizardStep);
+    }
+
+    wizPrevBtn.textContent = wizardStep === 1 ? "Anuluj" : "Wstecz";
+    wizNextBtn.textContent = wizardStep === 4 ? "Wyślij do admina" : "Dalej";
+
+    if (wizardStep === 1) {
+      const dist = getDistanceMeters(userLocation.lat, userLocation.lng, draftReport.lat, draftReport.lng);
+      const ok = dist <= 200;
+      document.getElementById("wiz-coords").value = `${draftReport.lat.toFixed(5)} N, ${draftReport.lng.toFixed(5)} E`;
+      const box = document.getElementById("wizard-distance-box");
+      box.className = `distance-alert ${ok ? "ok" : "bad"}`;
+      box.innerHTML = ok
+        ? `<strong>W zasięgu: ${dist} m</strong><br/>Jesteś w promieniu 200 m od punktu.`
+        : `<strong>Za daleko: ${formatDist(dist)}</strong><br/>Musisz być maksymalnie 200 m od zgłaszanego miejsca.`;
+      document.getElementById("wiz-sim-close-btn").style.display = ok ? "none" : "inline-flex";
+      wizNextBtn.disabled = !ok;
+    }
+
+    if (wizardStep === 2) {
+      const valid =
+        document.getElementById("wiz-city").value.trim().length >= 3 &&
+        document.getElementById("wiz-desc").value.trim().length >= 4;
+      wizNextBtn.disabled = !valid;
+    }
+
+    if (wizardStep === 3) {
+      const count = draftReport.photos.length;
+      document.getElementById("wiz-photo-counter").textContent = `Dodano: ${count} / 2 wymaganych`;
+      document.getElementById("wiz-photo-preview").innerHTML = draftReport.photos
+        .map(
+          (src, idx) => `
+          <div class="photo-thumb">
+            <img src="${src}" alt="Podgląd" />
+            <button type="button" class="photo-remove" onclick="removeWizardPhoto(${idx})">x</button>
+          </div>
+        `
+        )
+        .join("");
+      wizNextBtn.disabled = count < 2;
+    }
+
+    if (wizardStep === 4) {
+      draftReport.city = document.getElementById("wiz-city").value.trim();
+      draftReport.desc = document.getElementById("wiz-desc").value.trim();
+      document.getElementById("wiz-summary-box").innerHTML = `
+        <div style="font-weight:700;margin-bottom:4px;">${draftReport.city}</div>
+        <div style="font-size:0.8rem;color:#d4d4d8;margin-bottom:6px;">${draftReport.desc}</div>
+        <div style="font-size:0.74rem;color:var(--muted);">GPS: ${draftReport.lat.toFixed(5)}, ${draftReport.lng.toFixed(5)} | Zdjęć: ${draftReport.photos.length}</div>
+      `;
+      document.getElementById("wiz-summary-photos").innerHTML = draftReport.photos
+        .map((src) => `<div class="photo-thumb"><img src="${src}" alt="Podsumowanie" /></div>`)
+        .join("");
+      wizNextBtn.disabled = false;
+    }
+  }
+
+  document.getElementById("wiz-city").addEventListener("input", () => {
+    if (wizardStep === 2) updateWizardUI();
+  });
+  document.getElementById("wiz-desc").addEventListener("input", () => {
+    if (wizardStep === 2) updateWizardUI();
+  });
+
+  document.getElementById("wiz-use-gps-btn").addEventListener("click", () => {
+    draftReport.lat = userLocation.lat;
+    draftReport.lng = userLocation.lng;
+    updateWizardUI();
+  });
+
+  document.getElementById("wiz-sim-close-btn").addEventListener("click", () => {
+    userLocation = {
+      lat: Number((draftReport.lat + 0.00028).toFixed(5)),
+      lng: Number((draftReport.lng + 0.00028).toFixed(5))
+    };
+    renderUserPin();
+    updateWizardUI();
+    showToast("Podejście testowe: 45 m od punktu");
+  });
+
+  document.getElementById("wiz-pick-map-btn").addEventListener("click", () => {
+    wizardModal.classList.remove("open");
+    switchTab("screen-map");
+    pickingForWizard = true;
+    document.getElementById("poland-map").classList.add("picking-mode");
+    pickingBanner.style.display = "flex";
+  });
+
+  document.getElementById("cancel-pick-btn").addEventListener("click", () => {
+    pickingForWizard = false;
+    document.getElementById("poland-map").classList.remove("picking-mode");
+    pickingBanner.style.display = "none";
+    wizardModal.classList.add("open");
+  });
+
+  polandMap.on("click", (e) => {
+    if (!pickingForWizard) return;
+    pickingForWizard = false;
+    document.getElementById("poland-map").classList.remove("picking-mode");
+    pickingBanner.style.display = "none";
+    draftReport.lat = Number(e.latlng.lat.toFixed(5));
+    draftReport.lng = Number(e.latlng.lng.toFixed(5));
+    openReportWizard(false);
+  });
+
+  document.getElementById("wiz-photo-drop").addEventListener("click", () => wizPhotoInput.click());
+
+  wizPhotoInput.addEventListener("change", async (e) => {
+    for (const f of Array.from(e.target.files || [])) {
+      draftReport.photos.push(await compressImageFile(f));
+    }
+    wizPhotoInput.value = "";
+    updateWizardUI();
+  });
+
+  window.removeWizardPhoto = function (idx) {
+    draftReport.photos.splice(idx, 1);
+    updateWizardUI();
+  };
+
+  wizPrevBtn.addEventListener("click", () => {
+    if (wizardStep === 1) wizardModal.classList.remove("open");
+    else {
+      wizardStep -= 1;
+      updateWizardUI();
+    }
+  });
+
+  wizNextBtn.addEventListener("click", async () => {
+    if (wizardStep < 4) {
+      wizardStep += 1;
+      updateWizardUI();
+    } else {
+      spots.unshift({
+        id: Date.now(),
+        city: draftReport.city,
+        lat: draftReport.lat,
+        lng: draftReport.lng,
+        createdAtTs: Date.now(),
+        lastSeen: "Przed chwilą",
+        status: "pending",
+        reporter: currentUser.username,
+        confirmations: 1,
+        desc: draftReport.desc,
+        photos: [...draftReport.photos]
+      });
+      await persistAll();
+      wizardModal.classList.remove("open");
+      renderAllUI();
+      showToast("Wysłano do admina (+100 XP po zatwierdzeniu)");
+    }
+  });
+
+  const confirmModal = document.getElementById("confirm-modal");
+  const confirmDistBox = document.getElementById("confirm-dist-box");
+  const confirmSimBtn = document.getElementById("confirm-sim-btn");
+  const confirmCircleBtn = document.getElementById("confirm-circle-btn");
+  const confirmCircleLabel = document.getElementById("confirm-circle-label");
+  const confirmPhotoInput = document.getElementById("confirm-photo-input");
+  const confirmSubmitBtn = document.getElementById("confirm-submit-btn");
+
+  let confirmTargetId = null;
+  let confirmChecked = false;
+  let confirmPhotoData = null;
+
+  function updateConfirmUI() {
+    const spot = spots.find((s) => s.id === confirmTargetId);
+    if (!spot) return;
+
+    const dist = getDistanceMeters(userLocation.lat, userLocation.lng, spot.lat, spot.lng);
+    const inRange = dist <= 200;
+
+    confirmDistBox.className = `distance-alert ${inRange ? "ok" : "bad"}`;
+    confirmDistBox.innerHTML = inRange
+      ? `<strong>W zasięgu: ${dist} m</strong><br/>Zaznacz przycisk poniżej i dodaj zdjęcie.`
+      : `<strong>Za daleko: ${formatDist(dist)}</strong><br/>Musisz być maksymalnie 200 m od punktu.`;
+    confirmSimBtn.style.display = inRange ? "none" : "inline-flex";
+
+    confirmCircleBtn.classList.toggle("checked", confirmChecked);
+    confirmCircleLabel.style.color = confirmChecked ? "#4ade80" : "var(--muted)";
+    confirmCircleLabel.textContent = confirmChecked ? "Obecność zaznaczona" : "Dotknij, aby potwierdzić obecność";
+
+    confirmSubmitBtn.disabled = !(inRange && confirmChecked && confirmPhotoData);
+  }
+
+  window.openConfirmModal = function (spotId) {
+    if (!requireLogin("potwierdzić punkt")) return;
+    const spot = spots.find((s) => s.id === spotId);
+    if (!spot) return;
+
+    confirmTargetId = spotId;
+    confirmChecked = false;
+    confirmPhotoData = null;
+    document.getElementById("confirm-spot-name").textContent = spot.city;
+    document.getElementById("confirm-photo-status").textContent = "Brak zdjęcia";
+    document.getElementById("confirm-photo-preview-wrap").style.display = "none";
+    confirmPhotoInput.value = "";
+    updateConfirmUI();
+    confirmModal.classList.add("open");
+  };
+
+  confirmCircleBtn.addEventListener("click", () => {
+    confirmChecked = !confirmChecked;
+    updateConfirmUI();
+  });
+
+  confirmSimBtn.addEventListener("click", () => {
+    const spot = spots.find((s) => s.id === confirmTargetId);
+    if (!spot) return;
+    userLocation = {
+      lat: Number((spot.lat + 0.00035).toFixed(5)),
+      lng: Number((spot.lng + 0.00035).toFixed(5))
+    };
+    renderUserPin();
+    renderAllUI();
+    updateConfirmUI();
+  });
+
+  document.getElementById("confirm-photo-drop").addEventListener("click", () => confirmPhotoInput.click());
+
+  confirmPhotoInput.addEventListener("change", async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    confirmPhotoData = await compressImageFile(file);
+    document.getElementById("confirm-photo-status").textContent = "Zdjęcie załadowane";
+    document.getElementById("confirm-photo-preview").src = confirmPhotoData;
+    document.getElementById("confirm-photo-preview-wrap").style.display = "block";
+    updateConfirmUI();
+  });
+
+  document.getElementById("confirm-close-btn").addEventListener("click", () => {
+    confirmModal.classList.remove("open");
+  });
+
+  confirmSubmitBtn.addEventListener("click", async () => {
+    const spot = spots.find((s) => s.id === confirmTargetId);
+    if (!spot || !confirmChecked || !confirmPhotoData) return;
+
+    spot.lastSeen = "Przed chwilą";
+    spot.createdAtTs = Date.now();
+    spot.confirmations += 1;
+    spot.photos.unshift(confirmPhotoData);
+    if (spot.photos.length > 4) spot.photos.pop();
+
+    const key = currentUser.username.toLowerCase();
+    if (usersDB[key]) {
+      usersDB[key].confirms = (usersDB[key].confirms || 0) + 1;
+      usersDB[key].xp = (usersDB[key].xp || 0) + 25;
+      currentUser = { ...usersDB[key] };
+    }
+
+    await persistAll();
+    confirmModal.classList.remove("open");
+    renderAllUI();
+    if (markersById[spot.id]) markersById[spot.id].openPopup();
+    showToast("Potwierdzono obecność (+25 XP)");
+  });
+
+  window.JCApp = {
+    getCurrentUser: () => currentUser,
+    getSpots: () => spots,
+    getChallenges: () => challenges,
+    getActiveMission: () => activeMission,
+    setActiveMission: async (mission) => {
+      activeMission = mission;
+      await persistAll();
+    },
+    addChallenge: async (ch) => {
+      challenges.unshift(ch);
+      await persistAll();
+    },
+    applyMissionPenalty,
+    persistAll,
+    renderAllUI,
+    switchTab,
+    showToast,
+    requireLogin,
+    mediaToUrl,
+    compressImageFile,
+    makeMockPhoto
+  };
+
+  async function initApp() {
+    usersDB = await dbGet("users", DEFAULT_USERS);
+    if (!usersDB.admin) usersDB.admin = DEFAULT_USERS.admin;
+    currentUser = await dbGet("session", null);
+    spots = await dbGet("spots", DEFAULT_SPOTS);
+    challenges = await dbGet("challenges", DEFAULT_CHALLENGES);
+    activeMission = await dbGet("activeMission", null);
+
+    if (window.JCDetectedLocation) {
+      userLocation = { ...window.JCDetectedLocation };
+      ensureNearbyDemoSpot(userLocation.lat, userLocation.lng);
+    }
+
+    document.getElementById("meme-quote-box").textContent =
+      MEME_QUOTES[Math.floor(Math.random() * MEME_QUOTES.length)];
+
+    renderUserPin();
+    renderAllUI();
+    if (window.JCBounty) window.JCBounty.init();
+  }
+
+  initApp();
+})();

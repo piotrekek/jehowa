@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Jehova Catching</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Rye&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="animations.css" />
+</head>
+<body>
+
+  <div id="global-toast"></div>
+
+  <div id="loc-gate">
+    <div class="loc-gate-card" id="loc-gate-loading">
+      <div class="loc-radar-ring">
+        <div class="loc-radar-sweep"></div>
+        <div class="loc-radar-core"></div>
+      </div>
+      <h1 class="loc-gate-title">Pobieranie lokalizacji</h1>
+      <p class="loc-gate-sub">Zezwól przeglądarce na dostęp do GPS, aby uruchomić planetę i radar rewiru.</p>
+    </div>
+
+    <div class="loc-gate-card hidden" id="loc-gate-denied">
+      <div class="loc-denied-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 22s7-5.6 7-12a7 7 0 1 0-14 0c0 6.4 7 12 7 12z"></path>
+          <line x1="4" y1="4" x2="20" y2="20"></line>
+        </svg>
+      </div>
+      <h1 class="loc-gate-title">Brak dostępu do lokalizacji</h1>
+      <p class="loc-gate-denied-msg">Nie udzieliłeś zgody na lokalizację, więc jehowy przechodzą niezłapani.</p>
+      <p class="loc-gate-hint">Odblokuj uprawnienia lokalizacji w ustawieniach przeglądarki i spróbuj ponownie.</p>
+      <button type="button" class="btn btn-primary" id="loc-retry-btn">Spróbuj ponownie</button>
+    </div>
+  </div>
+
+  <div id="active-mission-bar">
+    <span class="mission-timer-pill" id="active-mission-countdown">20:00</span>
+    <span class="mission-bar-label" id="active-mission-label">Zlecenie</span>
+    <button class="btn btn-amber btn-xs" id="open-evidence-btn">Wyślij dowód</button>
+  </div>
+
+  <div id="globe-container" class="hidden">
+    <div id="search-toast">
+      <div class="radar-spinner"></div>
+      <span id="search-toast-text">Szukanie jehowy w okolicy...</span>
+    </div>
+    <div id="globe-hint">Kliknij na planetę</div>
+  </div>
+
+  <div id="app-shell">
+
+    <section class="view-screen" id="screen-home">
+      <div class="page-wrap">
+        <div class="header-row">
+          <div class="app-logo">JEHOVA <span>CATCHING</span></div>
+          <div class="pill-badge">
+            <span class="dot-live"></span>
+            <span id="home-user-pill">Gość</span>
+          </div>
+        </div>
+
+        <div class="home-actions-row">
+          <button class="btn btn-primary" id="home-start-report-btn">Zgłoś punkt</button>
+          <button class="btn btn-ghost" id="home-goto-map-btn">Otwórz mapę</button>
+          <button class="btn btn-ghost" id="home-open-globe-btn">Planeta 3D</button>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-val" id="stat-verified-count">0</div>
+            <div class="stat-label">Na mapie</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="stat-challenges-count">0</div>
+            <div class="stat-label">Wyzwania</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="stat-nearest-dist">--</div>
+            <div class="stat-label">Najbliżej</div>
+          </div>
+        </div>
+
+        <div class="meme-ticker">
+          <div class="meme-ticker-head">MĄDROŚĆ ŁOWCY</div>
+          <div class="meme-quote" id="meme-quote-box"></div>
+        </div>
+
+        <div class="section-title">
+          <span>Ostatnie punkty</span>
+          <span class="section-meta" id="home-feed-count"></span>
+        </div>
+        <div id="home-recent-feed"></div>
+        <div class="load-more-wrap" id="home-load-more-wrap" style="display:none;">
+          <button type="button" class="btn btn-ghost" id="home-load-more-btn">Więcej</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="view-screen active" id="screen-map">
+      <div class="map-top-overlay">
+        <div class="map-chip">
+          <span class="dot-live"></span>
+          <span id="map-status-chip">Na mapie: 0</span>
+        </div>
+        <button class="btn btn-ghost map-glass-btn" id="map-globe-btn">Planeta 3D</button>
+      </div>
+
+      <div id="picking-banner">
+        <span>Dotknij miejsce na mapie (limit 200 m)</span>
+        <button class="btn btn-ghost btn-xs" id="cancel-pick-btn">Anuluj</button>
+      </div>
+
+      <div id="poland-map"></div>
+
+      <div class="map-fab">
+        <button class="fab-round" id="center-gps-btn" title="Wyśrodkuj na mnie">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M12 2v3m0 14v3M2 12h3m14 0h3"></path>
+          </svg>
+        </button>
+        <button class="fab-main" id="map-add-wizard-btn">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M12 5v14M5 12h14"></path>
+          </svg>
+          <span>Zgłoś punkt</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="view-screen" id="screen-list">
+      <div class="page-wrap">
+        <div class="header-row">
+          <div class="app-logo">LISTA <span>PUNKTÓW</span></div>
+          <button class="btn btn-primary btn-sm" id="list-report-btn">Nowe zgłoszenie</button>
+        </div>
+
+        <div class="sort-bar">
+          <span class="sort-label">Sortuj:</span>
+          <div class="sort-pills">
+            <button type="button" class="sort-btn active" id="sort-nearest-btn" data-sort="nearest">Najbliższe</button>
+            <button type="button" class="sort-btn" id="sort-newest-btn" data-sort="newest">Najnowsze</button>
+          </div>
+        </div>
+
+        <div id="spots-list-container"></div>
+      </div>
+    </section>
+
+    <section class="view-screen" id="screen-challenges">
+      <div class="page-wrap">
+        <div class="header-row">
+          <div class="app-logo">WYZWANIA <span>SPOŁECZNOŚCI</span></div>
+          <span class="pill-badge">Próg: &gt;10 głosów i 70% Tak</span>
+        </div>
+        <p class="page-intro">
+          Obejrzyj wideo lub odsłuchaj głosówkę, sprawdź treść zadania i zagłosuj. Autorzy są anonimowi, a po przekroczeniu progu otrzymują automatycznie 150 XP.
+        </p>
+        <div id="challenges-list-container"></div>
+      </div>
+    </section>
+
+    <section class="view-screen" id="screen-profile">
+      <div class="page-wrap">
+        <div class="header-row">
+          <div class="app-logo">PROFIL <span>ŁOWCY</span></div>
+          <button class="btn btn-danger btn-sm" id="logout-btn" style="display:none;">Wyloguj</button>
+        </div>
+
+        <div id="auth-section" class="auth-card">
+          <div class="segmented">
+            <button type="button" class="seg-btn active" id="tab-login-btn">Logowanie</button>
+            <button type="button" class="seg-btn" id="tab-register-btn">Załóż konto</button>
+          </div>
+
+          <form id="login-form">
+            <div class="field">
+              <label>Login lub adres e-mail</label>
+              <input type="text" id="login-identifier" placeholder="np. gracz123 lub admin" required />
+            </div>
+            <div class="field">
+              <label>Hasło</label>
+              <input type="password" id="login-password" placeholder="Wpisz hasło" required />
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">Zaloguj się</button>
+          </form>
+
+          <div id="register-wizard" style="display:none;">
+            <div class="reg-header-meta">
+              <span class="reg-title">Tworzenie konta</span>
+              <span class="reg-step-label" id="reg-step-label">Krok 1 z 3</span>
+            </div>
+
+            <div class="wizard-progress">
+              <div class="wizard-bar current" id="rbar-1"><div class="wizard-bar-fill"></div></div>
+              <div class="wizard-bar" id="rbar-2"><div class="wizard-bar-fill"></div></div>
+              <div class="wizard-bar" id="rbar-3"><div class="wizard-bar-fill"></div></div>
+            </div>
+
+            <div class="wizard-step active" id="rstep-1">
+              <div class="field">
+                <label>Adres e-mail</label>
+                <input type="email" id="reg-email" placeholder="twoj@email.pl" autocomplete="email" />
+              </div>
+              <div class="field">
+                <label>Nazwa użytkownika (nick)</label>
+                <input type="text" id="reg-username" placeholder="min. 3 znaki, np. NocnyZwiad" maxlength="24" />
+              </div>
+              <div class="field-hint" id="reg-step1-error"></div>
+            </div>
+
+            <div class="wizard-step" id="rstep-2">
+              <div class="field">
+                <label>Hasło (minimum 6 znaków)</label>
+                <input type="password" id="reg-password" placeholder="Wpisz silne hasło" />
+                <div class="pw-meter">
+                  <div class="pw-meter-fill" id="pw-strength-bar"></div>
+                </div>
+                <div class="pw-label" id="pw-strength-label">Siła hasła: brak</div>
+              </div>
+              <div class="field">
+                <label>Powtórz hasło</label>
+                <input type="password" id="reg-password-confirm" placeholder="Powtórz hasło" />
+              </div>
+              <div class="field-hint" id="reg-step2-error"></div>
+            </div>
+
+            <div class="wizard-step" id="rstep-3">
+              <div class="field">
+                <label>Lokalizacja główna (wyszukaj miasto)</label>
+                <div class="city-search-box">
+                  <input type="text" id="reg-city-search" placeholder="Wpisz nazwę miasta, np. Poznań..." autocomplete="off" />
+                  <div class="city-results" id="reg-city-results"></div>
+                </div>
+              </div>
+              <div class="selected-city-pill" id="reg-selected-city" style="display:none;"></div>
+              <div class="field-hint" id="reg-step3-error"></div>
+            </div>
+
+            <div class="modal-footer">
+              <button type="button" class="btn btn-ghost" id="reg-prev-btn" style="visibility:hidden;">Wstecz</button>
+              <button type="button" class="btn btn-primary" id="reg-next-btn" disabled>Dalej</button>
+            </div>
+          </div>
+
+          <p class="auth-admin-hint">
+            Konto administracji: login <strong>admin</strong>, hasło <strong>admin</strong>
+          </p>
+        </div>
+
+        <div id="logged-profile-section" style="display:none;">
+          <div class="profile-card">
+            <input type="file" id="avatar-file-input" accept="image/*" style="display:none;" />
+            <div class="profile-top">
+              <div class="avatar-wrap" id="profile-avatar-btn" title="Kliknij, aby zmienić i wykadrować avatar">
+                <span id="profile-avatar-letter">?</span>
+                <img id="profile-avatar-img" style="display:none;" alt="Avatar" />
+                <div class="avatar-edit-overlay">Kadruj</div>
+              </div>
+              <div class="profile-identity">
+                <div class="profile-name-row">
+                  <div class="profile-username" id="profile-username">Gracz</div>
+                  <span class="tag tag-blue" id="profile-role-tag">ŁOWCA</span>
+                </div>
+                <div class="profile-email-line" id="profile-email-display"></div>
+                <div class="profile-city-line">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 21s6-5.2 6-11a6 6 0 1 0-12 0c0 5.8 6 11 6 11z"></path>
+                    <circle cx="12" cy="10" r="2.2"></circle>
+                  </svg>
+                  <span id="profile-home-city">Nie wybrano miasta</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="rank-showcase" id="profile-rank-showcase">
+              <div class="rank-header-row">
+                <div class="rank-badge-wrap" id="profile-rank-badge"></div>
+                <span class="rank-progress-text" id="rank-progress-text">0 XP</span>
+              </div>
+              <div class="rank-bar-bg">
+                <div class="rank-bar-fill" id="rank-progress-bar"></div>
+              </div>
+            </div>
+
+            <div class="bio-box" id="profile-bio-display">Brak opisu bio. Kliknij „Edytuj bio”, aby dodać coś o sobie.</div>
+
+            <div id="bio-editor-wrap" class="inline-editor" style="display:none;">
+              <div class="field">
+                <label>Twoje bio</label>
+                <textarea id="profile-bio-input" rows="2" maxlength="180" placeholder="Napisz kilka słów o sobie..."></textarea>
+              </div>
+              <div class="editor-actions">
+                <button type="button" class="btn btn-primary btn-sm" id="save-bio-btn">Zapisz bio</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="cancel-bio-btn">Anuluj</button>
+              </div>
+            </div>
+
+            <div id="city-editor-wrap" class="inline-editor" style="display:none;">
+              <div class="field">
+                <label>Zmień lokalizację główną (wyszukaj miasto)</label>
+                <div class="city-search-box">
+                  <input type="text" id="profile-city-search" placeholder="Wpisz miasto..." autocomplete="off" />
+                  <div class="city-results" id="profile-city-results"></div>
+                </div>
+              </div>
+              <div class="editor-actions">
+                <button type="button" class="btn btn-ghost btn-sm" id="cancel-city-btn">Zamknij</button>
+              </div>
+            </div>
+
+            <div class="profile-edit-bar">
+              <button type="button" class="btn btn-ghost btn-xs" id="toggle-bio-btn">Edytuj bio</button>
+              <button type="button" class="btn btn-ghost btn-xs" id="change-avatar-btn">Zmień avatar</button>
+              <button type="button" class="btn btn-ghost btn-xs" id="toggle-city-btn">Lokalizacja główna</button>
+            </div>
+
+            <div class="stats-grid-4">
+              <div class="stat-box">
+                <div class="stat-val" id="pstat-xp">0</div>
+                <div class="stat-label">Punkty XP</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-val" id="pstat-reports">0</div>
+                <div class="stat-label">Zgłoszone</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-val" id="pstat-missions">0</div>
+                <div class="stat-label">Zadania</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-val" id="pstat-confirms">0</div>
+                <div class="stat-label">Potwierdzenia</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="admin-section" class="admin-panel-card" style="display:none;">
+            <div class="admin-head">
+              <div>
+                <div class="admin-title">Panel Administracji</div>
+                <div class="admin-sub">Zatwierdzenie punktu przyznaje autorowi +100 XP</div>
+              </div>
+              <span class="tag tag-amber" id="admin-queue-badge">0 oczekuje</span>
+            </div>
+            <div id="admin-queue-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <nav class="bottom-nav">
+      <button class="nav-btn" data-target="screen-home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M3 10.5L12 3l9 7.5"></path>
+          <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
+        </svg>
+        <span>Główna</span>
+      </button>
+
+      <button class="nav-btn active" data-target="screen-map">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon>
+          <line x1="9" y1="3" x2="9" y2="18"></line>
+          <line x1="15" y1="6" x2="15" y2="21"></line>
+        </svg>
+        <span>Mapa</span>
+      </button>
+
+      <button class="nav-btn" data-target="screen-list">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <line x1="8" y1="6" x2="21" y2="6"></line>
+          <line x1="8" y1="12" x2="21" y2="12"></line>
+          <line x1="8" y1="18" x2="21" y2="18"></line>
+          <circle cx="4" cy="6" r="1"></circle>
+          <circle cx="4" cy="12" r="1"></circle>
+          <circle cx="4" cy="18" r="1"></circle>
+        </svg>
+        <span>Lista</span>
+      </button>
+
+      <button class="nav-btn" data-target="screen-challenges">
+        <span class="nav-badge" id="challenges-nav-badge">0</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+        </svg>
+        <span>Wyzwania</span>
+      </button>
+
+      <button class="nav-btn" data-target="screen-profile">
+        <span class="nav-badge" id="profile-nav-badge">0</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <circle cx="12" cy="8" r="4"></circle>
+          <path d="M4 20c1.5-4 5-6 8-6s6.5 2 8 6"></path>
+        </svg>
+        <span>Profil</span>
+      </button>
+    </nav>
+  </div>
+
+  <div class="modal-backdrop" id="gmaps-modal">
+    <div class="modal-card modal-narrow">
+      <h2 class="modal-title">Nawigacja Google Maps</h2>
+      <p class="modal-text" id="gmaps-modal-text"></p>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" id="gmaps-cancel-btn">Anuluj</button>
+        <button type="button" class="btn btn-primary" id="gmaps-confirm-btn">Przejdź do Google Maps</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="crop-modal">
+    <div class="modal-card modal-narrow">
+      <h2 class="modal-title">Kadrowanie avatara</h2>
+      <p class="modal-sub">Przeciągnij zdjęcie i dopasuj przybliżenie, aby wybrać konkretny fragment.</p>
+
+      <div class="crop-stage" id="crop-stage">
+        <canvas id="crop-canvas" width="280" height="280"></canvas>
+        <div class="crop-circle-guide"></div>
+      </div>
+
+      <div class="crop-slider-row">
+        <span>Oddal</span>
+        <input type="range" id="crop-zoom" min="1" max="3" step="0.02" value="1" />
+        <span>Przybliż</span>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" id="crop-cancel-btn">Anuluj</button>
+        <button type="button" class="btn btn-primary" id="crop-save-btn">Zapisz avatar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="wizard-modal">
+    <div class="modal-card">
+      <div class="modal-head-row">
+        <h2 class="modal-title">Asystent zgłoszenia</h2>
+        <span class="modal-step-tag" id="wizard-step-label">Krok 1 z 4</span>
+      </div>
+
+      <div class="wizard-progress">
+        <div class="wizard-bar" id="wbar-1"><div class="wizard-bar-fill"></div></div>
+        <div class="wizard-bar" id="wbar-2"><div class="wizard-bar-fill"></div></div>
+        <div class="wizard-bar" id="wbar-3"><div class="wizard-bar-fill"></div></div>
+        <div class="wizard-bar" id="wbar-4"><div class="wizard-bar-fill"></div></div>
+      </div>
+
+      <div class="wizard-step active" id="wstep-1">
+        <p class="modal-text">
+          Krok 1: Wskaż punkt. Musisz znajdować się maksymalnie <strong>200 metrów</strong> od zgłaszanego miejsca.
+        </p>
+
+        <div id="wizard-distance-box" class="distance-alert"></div>
+
+        <div class="field">
+          <label>Współrzędne punktu</label>
+          <input type="text" id="wiz-coords" readonly />
+        </div>
+
+        <div class="dual-btn-row">
+          <button type="button" class="btn btn-ghost btn-sm" id="wiz-use-gps-btn">Mój GPS</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="wiz-pick-map-btn">Wskaż na mapie</button>
+        </div>
+
+        <button type="button" class="btn btn-ghost btn-full btn-test" id="wiz-sim-close-btn">
+          Tryb testowy PC: Podejdź na 45 m do punktu
+        </button>
+      </div>
+
+      <div class="wizard-step" id="wstep-2">
+        <p class="modal-text">
+          Krok 2: Podaj dokładne miejsce i krótki opis sytuacji.
+        </p>
+        <div class="field">
+          <label>Miasto i miejsce</label>
+          <input type="text" id="wiz-city" placeholder="np. Poznań, wyjście przy Półwiejskiej" />
+        </div>
+        <div class="field">
+          <label>Opis</label>
+          <textarea id="wiz-desc" rows="3" placeholder="np. Dwie osoby ze stojakiem przy wejściu do parku."></textarea>
+        </div>
+      </div>
+
+      <div class="wizard-step" id="wstep-3">
+        <p class="modal-text">
+          Krok 3: Dodaj <strong>minimum 2 zdjęcia</strong> do weryfikacji przez administrację.
+        </p>
+
+        <input type="file" id="wiz-photo-input" accept="image/*" capture="environment" multiple style="display:none;" />
+        <div class="photo-drop" id="wiz-photo-drop">
+          <div class="photo-drop-title">Dodaj zdjęcia</div>
+          <div class="photo-drop-sub" id="wiz-photo-counter">Dodano: 0 / 2 wymaganych</div>
+        </div>
+
+        <div class="photo-grid" id="wiz-photo-preview"></div>
+      </div>
+
+      <div class="wizard-step" id="wstep-4">
+        <p class="modal-text">
+          Krok 4: Podsumowanie. Po zatwierdzeniu zgłoszenia przez admina otrzymasz <strong class="text-green">+100 XP</strong>.
+        </p>
+        <div class="stat-box summary-box" id="wiz-summary-box"></div>
+        <div class="photo-grid" id="wiz-summary-photos"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" id="wiz-prev-btn">Anuluj</button>
+        <button type="button" class="btn btn-primary" id="wiz-next-btn">Dalej</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="confirm-modal">
+    <div class="modal-card">
+      <h2 class="modal-title">Potwierdź obecność</h2>
+      <p class="modal-sub" id="confirm-spot-name"></p>
+
+      <div id="confirm-dist-box" class="distance-alert"></div>
+
+      <button type="button" class="btn btn-ghost btn-full btn-test" id="confirm-sim-btn">
+        Tryb testowy PC: Podejdź na 55 m od punktu
+      </button>
+
+      <div class="confirm-check-wrap">
+        <button type="button" class="confirm-circle-btn" id="confirm-circle-btn" aria-label="Potwierdź">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 13l4.5 4.5L19 7"></path>
+          </svg>
+        </button>
+        <div class="confirm-circle-label" id="confirm-circle-label">Dotknij, aby potwierdzić obecność</div>
+      </div>
+
+      <input type="file" id="confirm-photo-input" accept="image/*" capture="environment" style="display:none;" />
+      <div class="photo-drop" id="confirm-photo-drop">
+        <div class="photo-drop-title">Wykonaj zdjęcie (wymagane)</div>
+        <div class="photo-drop-sub" id="confirm-photo-status">Brak zdjęcia</div>
+      </div>
+      <div id="confirm-photo-preview-wrap" class="single-preview-wrap" style="display:none;">
+        <img id="confirm-photo-preview" alt="Podgląd" />
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" id="confirm-close-btn">Zamknij</button>
+        <button type="button" class="btn btn-green" id="confirm-submit-btn" disabled>Potwierdź</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="bounty-modal">
+    <div class="modal-card bounty-modal-card">
+
+      <div class="bounty-stage active" id="bstage-poster">
+        <div class="wanted-poster">
+          <div class="wanted-title">LIST GOŃCZY</div>
+          <div class="wanted-sub">KONTRAKT PRZYJĘTY // LIMIT 20 MINUT</div>
+          <div class="wanted-photo-frame">
+            <img id="wanted-photo-img" src="" alt="Cel zlecenia" />
+            <div class="wanted-stamp">BRAK ODWROTU</div>
+          </div>
+          <div class="wanted-location" id="wanted-location-name">Lokalizacja</div>
+          <div class="wanted-desc" id="wanted-desc-text"></div>
+          <div class="wanted-reward-row">
+            <span>NAGRODA: +150 XP</span>
+            <span class="wanted-penalty">KARA ZA CZAS: -150 XP</span>
+          </div>
+        </div>
+        <p class="bounty-lock-note">
+          Zlecenie zostało przyjęte. Nie można z niego zrezygnować — brak dowodu w ciągu 20 minut oznacza utratę 150 XP.
+        </p>
+        <button type="button" class="btn btn-amber btn-full" id="bounty-goto-wheel">Przejdź do koła wyzwań</button>
+      </div>
+
+      <div class="bounty-stage" id="bstage-wheel">
+        <div class="wheel-stage-box">
+          <div class="wheel-kicker">LOSOWANIE ZADANIA</div>
+          <h2 class="modal-title">Koło Fortuny</h2>
+          <p class="modal-sub" id="wheel-status-text">Kliknij w koło, aby wylosować numer zadania</p>
+
+          <div class="wheel-cabinet">
+            <div class="wheel-ambient-glow"></div>
+            <div class="wheel-wrapper" id="wheel-click-area">
+              <div class="wheel-pointer" id="wheel-pointer"></div>
+              <div class="wheel-led-ring" id="wheel-led-ring"></div>
+              <canvas id="wheel-canvas" width="600" height="600"></canvas>
+              <div class="wheel-hub-cap">
+                <span>LOSUJ</span>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-primary btn-full" id="wheel-spin-btn">Zakręć kołem</button>
+        </div>
+      </div>
+
+      <div class="bounty-stage" id="bstage-dock">
+        <div class="modal-head-row">
+          <div>
+            <div class="wheel-kicker">WYSZUKIWANIE ZADANIA</div>
+            <h2 class="modal-title">Wylosowany numer: <span class="text-accent" id="dock-drawn-num">#1</span></h2>
+          </div>
+          <span class="tag tag-amber">20:00</span>
+        </div>
+
+        <div class="dock-viewport" id="dock-viewport">
+          <div class="dock-spotlight"></div>
+          <div class="dock-fade-top"></div>
+          <div class="dock-fade-bottom"></div>
+          <div class="dock-track" id="dock-track"></div>
+        </div>
+      </div>
+
+      <div class="bounty-stage" id="bstage-reveal">
+        <div class="mission-reveal-card">
+          <div class="reveal-badge-row">
+            <span class="tag tag-blue" id="reveal-task-num">ZADANIE #1</span>
+            <span class="tag tag-amber">CZAS: 20 MINUT</span>
+          </div>
+          <div class="reveal-spot-name" id="reveal-spot-name">Lokalizacja</div>
+          <div class="reveal-task-text" id="reveal-task-text"></div>
+          <div class="reveal-rules-grid">
+            <div class="reveal-rule-ok">
+              <span>Sukces (&gt;10 głosów, 70% Tak)</span>
+              <strong>+150 XP</strong>
+            </div>
+            <div class="reveal-rule-bad">
+              <span>Brak dowodu w czasie</span>
+              <strong>-150 XP</strong>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-green btn-full" id="bounty-accept-start">Rozpocznij odliczanie 20:00</button>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="evidence-modal">
+    <div class="modal-card">
+      <div class="modal-head-row">
+        <h2 class="modal-title">Wyślij dowód wykonania</h2>
+        <span class="mission-timer-pill" id="evidence-timer">20:00</span>
+      </div>
+      <div class="challenge-task-box" id="evidence-task-text"></div>
+      <p class="modal-sub">
+        Dodaj film, nagraj głosówkę (lub plik audio) albo zdjęcie. Zgłoszenie trafi anonimowo do zakładki Wyzwania. Nie możesz porzucić zlecenia — po upływie czasu stracisz 150 XP.
+      </p>
+
+      <input type="file" id="ev-video-input" accept="video/*" style="display:none;" />
+      <input type="file" id="ev-audio-input" accept="audio/*" style="display:none;" />
+      <input type="file" id="ev-photo-input" accept="image/*" capture="environment" style="display:none;" />
+
+      <div class="dual-btn-row">
+        <button type="button" class="btn btn-ghost btn-sm" id="ev-add-video-btn">Dodaj wideo</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="ev-record-audio-btn">Nagraj głosówkę</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="ev-add-audio-btn">Plik audio</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="ev-add-photo-btn">Dodaj zdjęcie</button>
+      </div>
+
+      <div id="ev-preview-area" class="challenge-media-wrap"></div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" id="ev-close-btn">Później</button>
+        <button type="button" class="btn btn-green" id="ev-submit-btn" disabled>Wyślij dowód</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://unpkg.com/topojson-client@3"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="globe.js"></script>
+  <script src="bounty.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
