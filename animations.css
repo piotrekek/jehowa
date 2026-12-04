@@ -55,15 +55,6 @@
   }
 }
 
-@keyframes floatSoft {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-6px);
-  }
-}
-
 @keyframes wantedUnroll {
   0% {
     opacity: 0;
@@ -254,10 +245,6 @@
   animation: corePulse 1.5s ease-in-out infinite;
 }
 
-#globe-hint {
-  animation: floatSoft 2.8s ease-in-out infinite;
-}
-
 .radar-spinner {
   animation: radarSpin 0.8s linear infinite;
 }
@@ -268,6 +255,8 @@
 
 .spot-card,
 .challenge-card,
+.ranking-row,
+.podium-card,
 .auth-card,
 .profile-card,
 .admin-panel-card {
@@ -282,8 +271,8 @@
   animation: popIn 0.36s var(--ease-spring);
 }
 
-#picking-banner {
-  animation: popIn 0.3s var(--ease-spring);
+.picking-panel.open {
+  animation: fadeSlideUp 0.32s var(--ease-spring);
 }
 
 .wizard-step.active {

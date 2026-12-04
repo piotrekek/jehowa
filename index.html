@@ -2,9 +2,14 @@
 <html lang="pl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Jehova Catching" />
   <title>Jehova Catching</title>
 
+  <link rel="manifest" href="manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Rye&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
@@ -23,7 +28,7 @@
         <div class="loc-radar-core"></div>
       </div>
       <h1 class="loc-gate-title">Pobieranie lokalizacji</h1>
-      <p class="loc-gate-sub">Zezwól przeglądarce na dostęp do GPS, aby uruchomić planetę i radar rewiru.</p>
+      <p class="loc-gate-sub">Zezwól przeglądarce na dostęp do GPS, aby uruchomić intro i radar rewiru.</p>
     </div>
 
     <div class="loc-gate-card hidden" id="loc-gate-denied">
@@ -43,7 +48,7 @@
   <div id="active-mission-bar">
     <span class="mission-timer-pill" id="active-mission-countdown">20:00</span>
     <span class="mission-bar-label" id="active-mission-label">Zlecenie</span>
-    <button class="btn btn-amber btn-xs" id="open-evidence-btn">Wyślij dowód</button>
+    <button class="btn btn-amber btn-xs" id="open-evidence-btn">Dowód</button>
   </div>
 
   <div id="globe-container" class="hidden">
@@ -51,7 +56,6 @@
       <div class="radar-spinner"></div>
       <span id="search-toast-text">Szukanie jehowy w okolicy...</span>
     </div>
-    <div id="globe-hint">Kliknij na planetę</div>
   </div>
 
   <div id="app-shell">
@@ -60,16 +64,18 @@
       <div class="page-wrap">
         <div class="header-row">
           <div class="app-logo">JEHOVA <span>CATCHING</span></div>
-          <div class="pill-badge">
-            <span class="dot-live"></span>
-            <span id="home-user-pill">Gość</span>
+          <div class="header-right-group">
+            <button type="button" class="btn btn-ghost btn-xs" id="pwa-install-btn" style="display:none;">Zainstaluj</button>
+            <div class="pill-badge">
+              <span class="dot-live"></span>
+              <span id="home-user-pill">Gość</span>
+            </div>
           </div>
         </div>
 
         <div class="home-actions-row">
           <button class="btn btn-primary" id="home-start-report-btn">Zgłoś punkt</button>
           <button class="btn btn-ghost" id="home-goto-map-btn">Otwórz mapę</button>
-          <button class="btn btn-ghost" id="home-open-globe-btn">Planeta 3D</button>
         </div>
 
         <div class="stats-grid">
@@ -85,11 +91,6 @@
             <div class="stat-val" id="stat-nearest-dist">--</div>
             <div class="stat-label">Najbliżej</div>
           </div>
-        </div>
-
-        <div class="meme-ticker">
-          <div class="meme-ticker-head">MĄDROŚĆ ŁOWCY</div>
-          <div class="meme-quote" id="meme-quote-box"></div>
         </div>
 
         <div class="section-title">
@@ -109,17 +110,24 @@
           <span class="dot-live"></span>
           <span id="map-status-chip">Na mapie: 0</span>
         </div>
-        <button class="btn btn-ghost map-glass-btn" id="map-globe-btn">Planeta 3D</button>
       </div>
 
-      <div id="picking-banner">
-        <span>Dotknij miejsce na mapie (limit 200 m)</span>
-        <button class="btn btn-ghost btn-xs" id="cancel-pick-btn">Anuluj</button>
+      <div id="picking-panel" class="picking-panel">
+        <div class="picking-panel-top">
+          <div class="picking-title">Wskaż punkt na mapie</div>
+          <span class="tag tag-amber" id="picking-dist-badge">Dotknij mapę</span>
+        </div>
+        <div class="picking-sub" id="picking-coords-text">Postaw pinezkę w promieniu 200 m od swojej pozycji i zatwierdź.</div>
+        <div class="picking-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="cancel-pick-btn">Anuluj</button>
+          <button type="button" class="btn btn-ghost btn-sm btn-test-inline" id="picking-sim-btn" style="display:none;">Podejdź (PC)</button>
+          <button type="button" class="btn btn-green btn-sm" id="confirm-pin-btn" disabled>Zatwierdź pinezkę</button>
+        </div>
       </div>
 
       <div id="poland-map"></div>
 
-      <div class="map-fab">
+      <div class="map-fab" id="map-fab-group">
         <button class="fab-round" id="center-gps-btn" title="Wyśrodkuj na mnie">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="3"></circle>
@@ -158,12 +166,23 @@
       <div class="page-wrap">
         <div class="header-row">
           <div class="app-logo">WYZWANIA <span>SPOŁECZNOŚCI</span></div>
-          <span class="pill-badge">Próg: &gt;10 głosów i 70% Tak</span>
+          <span class="pill-badge">&gt;10 głosów i 70% Tak</span>
         </div>
         <p class="page-intro">
-          Obejrzyj wideo lub odsłuchaj głosówkę, sprawdź treść zadania i zagłosuj. Autorzy są anonimowi, a po przekroczeniu progu otrzymują automatycznie 150 XP.
+          Obejrzyj wideo lub odsłuchaj głosówkę, sprawdź treść zadania i zagłosuj. Autorzy są anonimowi i po zaliczeniu otrzymują wylosowane ELO.
         </p>
         <div id="challenges-list-container"></div>
+      </div>
+    </section>
+
+    <section class="view-screen" id="screen-ranking">
+      <div class="page-wrap">
+        <div class="header-row">
+          <div class="app-logo">RANKING <span>ELO</span></div>
+          <span class="pill-badge" id="ranking-total-players">0 graczy</span>
+        </div>
+        <div class="podium-grid" id="ranking-podium"></div>
+        <div id="ranking-list-container"></div>
       </div>
     </section>
 
@@ -234,9 +253,9 @@
 
             <div class="wizard-step" id="rstep-3">
               <div class="field">
-                <label>Lokalizacja główna (wyszukaj miasto)</label>
+                <label>Lokalizacja główna (wszystkie miejscowości w Polsce)</label>
                 <div class="city-search-box">
-                  <input type="text" id="reg-city-search" placeholder="Wpisz nazwę miasta, np. Poznań..." autocomplete="off" />
+                  <input type="text" id="reg-city-search" placeholder="Wpisz nazwę miasta lub wsi..." autocomplete="off" />
                   <div class="city-results" id="reg-city-results"></div>
                 </div>
               </div>
@@ -283,7 +302,7 @@
             <div class="rank-showcase" id="profile-rank-showcase">
               <div class="rank-header-row">
                 <div class="rank-badge-wrap" id="profile-rank-badge"></div>
-                <span class="rank-progress-text" id="rank-progress-text">0 XP</span>
+                <span class="rank-progress-text" id="rank-progress-text">0 ELO</span>
               </div>
               <div class="rank-bar-bg">
                 <div class="rank-bar-fill" id="rank-progress-bar"></div>
@@ -305,9 +324,9 @@
 
             <div id="city-editor-wrap" class="inline-editor" style="display:none;">
               <div class="field">
-                <label>Zmień lokalizację główną (wyszukaj miasto)</label>
+                <label>Zmień lokalizację główną (dowolne miasto lub wieś w Polsce)</label>
                 <div class="city-search-box">
-                  <input type="text" id="profile-city-search" placeholder="Wpisz miasto..." autocomplete="off" />
+                  <input type="text" id="profile-city-search" placeholder="Wpisz nazwę miejscowości..." autocomplete="off" />
                   <div class="city-results" id="profile-city-results"></div>
                 </div>
               </div>
@@ -324,8 +343,8 @@
 
             <div class="stats-grid-4">
               <div class="stat-box">
-                <div class="stat-val" id="pstat-xp">0</div>
-                <div class="stat-label">Punkty XP</div>
+                <div class="stat-val" id="pstat-elo">0</div>
+                <div class="stat-label">ELO</div>
               </div>
               <div class="stat-box">
                 <div class="stat-val" id="pstat-reports">0</div>
@@ -346,7 +365,7 @@
             <div class="admin-head">
               <div>
                 <div class="admin-title">Panel Administracji</div>
-                <div class="admin-sub">Zatwierdzenie punktu przyznaje autorowi +100 XP</div>
+                <div class="admin-sub">Zatwierdzenie punktu przyznaje autorowi +100 ELO</div>
               </div>
               <span class="tag tag-amber" id="admin-queue-badge">0 oczekuje</span>
             </div>
@@ -392,6 +411,17 @@
           <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
         </svg>
         <span>Wyzwania</span>
+      </button>
+
+      <button class="nav-btn" data-target="screen-ranking">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M8 21h8"></path>
+          <path d="M12 17v4"></path>
+          <path d="M7 4h10v5a5 5 0 0 1-10 0V4z"></path>
+          <path d="M7 6H4v2a3 3 0 0 0 3 3"></path>
+          <path d="M17 6h3v2a3 3 0 0 1-3 3"></path>
+        </svg>
+        <span>Ranking</span>
       </button>
 
       <button class="nav-btn" data-target="screen-profile">
@@ -443,55 +473,30 @@
     <div class="modal-card">
       <div class="modal-head-row">
         <h2 class="modal-title">Asystent zgłoszenia</h2>
-        <span class="modal-step-tag" id="wizard-step-label">Krok 1 z 4</span>
+        <span class="modal-step-tag" id="wizard-step-label">Krok 1 z 3</span>
       </div>
 
       <div class="wizard-progress">
         <div class="wizard-bar" id="wbar-1"><div class="wizard-bar-fill"></div></div>
         <div class="wizard-bar" id="wbar-2"><div class="wizard-bar-fill"></div></div>
         <div class="wizard-bar" id="wbar-3"><div class="wizard-bar-fill"></div></div>
-        <div class="wizard-bar" id="wbar-4"><div class="wizard-bar-fill"></div></div>
       </div>
 
       <div class="wizard-step active" id="wstep-1">
-        <p class="modal-text">
-          Krok 1: Wskaż punkt. Musisz znajdować się maksymalnie <strong>200 metrów</strong> od zgłaszanego miejsca.
-        </p>
-
-        <div id="wizard-distance-box" class="distance-alert"></div>
-
+        <div class="selected-city-pill" id="wiz-coords-pill">Pinezka zatwierdzona</div>
         <div class="field">
-          <label>Współrzędne punktu</label>
-          <input type="text" id="wiz-coords" readonly />
-        </div>
-
-        <div class="dual-btn-row">
-          <button type="button" class="btn btn-ghost btn-sm" id="wiz-use-gps-btn">Mój GPS</button>
-          <button type="button" class="btn btn-ghost btn-sm" id="wiz-pick-map-btn">Wskaż na mapie</button>
-        </div>
-
-        <button type="button" class="btn btn-ghost btn-full btn-test" id="wiz-sim-close-btn">
-          Tryb testowy PC: Podejdź na 45 m do punktu
-        </button>
-      </div>
-
-      <div class="wizard-step" id="wstep-2">
-        <p class="modal-text">
-          Krok 2: Podaj dokładne miejsce i krótki opis sytuacji.
-        </p>
-        <div class="field">
-          <label>Miasto i miejsce</label>
+          <label>Miasto i dokładne miejsce</label>
           <input type="text" id="wiz-city" placeholder="np. Poznań, wyjście przy Półwiejskiej" />
         </div>
         <div class="field">
-          <label>Opis</label>
+          <label>Opis sytuacji</label>
           <textarea id="wiz-desc" rows="3" placeholder="np. Dwie osoby ze stojakiem przy wejściu do parku."></textarea>
         </div>
       </div>
 
-      <div class="wizard-step" id="wstep-3">
+      <div class="wizard-step" id="wstep-2">
         <p class="modal-text">
-          Krok 3: Dodaj <strong>minimum 2 zdjęcia</strong> do weryfikacji przez administrację.
+          Dodaj <strong>minimum 2 zdjęcia</strong> do weryfikacji przez administrację.
         </p>
 
         <input type="file" id="wiz-photo-input" accept="image/*" capture="environment" multiple style="display:none;" />
@@ -503,9 +508,9 @@
         <div class="photo-grid" id="wiz-photo-preview"></div>
       </div>
 
-      <div class="wizard-step" id="wstep-4">
+      <div class="wizard-step" id="wstep-3">
         <p class="modal-text">
-          Krok 4: Podsumowanie. Po zatwierdzeniu zgłoszenia przez admina otrzymasz <strong class="text-green">+100 XP</strong>.
+          Podsumowanie zgłoszenia. Po zatwierdzeniu przez admina otrzymasz <strong class="text-green">+100 ELO</strong>.
         </p>
         <div class="stat-box summary-box" id="wiz-summary-box"></div>
         <div class="photo-grid" id="wiz-summary-photos"></div>
@@ -554,13 +559,32 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="bounty-confirm-modal">
+    <div class="modal-card modal-narrow">
+      <h2 class="modal-title">Potwierdź przyjęcie zlecenia</h2>
+      <p class="modal-sub" id="bounty-confirm-spot"></p>
+      <div class="distance-alert bad">
+        <strong>Uwaga — brak odwrotu</strong><br />
+        Odliczanie <strong>20:00</strong> rusza natychmiast po kliknięciu „Przyjmuję” (nawet jeśli zamkniesz aplikację). Nagroda losuje się od <strong>+100 do +180 ELO</strong>, a kara za niewykonanie od <strong>-120 do -200 ELO</strong>.
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" id="bounty-confirm-cancel">Anuluj</button>
+        <button type="button" class="btn btn-amber" id="bounty-confirm-accept">Przyjmuję (Start 20:00)</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal-backdrop" id="bounty-modal">
     <div class="modal-card bounty-modal-card">
 
       <div class="bounty-stage active" id="bstage-poster">
+        <div class="bounty-live-timer-row">
+          <span class="tag tag-amber">CZAS JUŻ LECI</span>
+          <span class="mission-timer-pill" id="bounty-poster-timer">20:00</span>
+        </div>
         <div class="wanted-poster">
           <div class="wanted-title">LIST GOŃCZY</div>
-          <div class="wanted-sub">KONTRAKT PRZYJĘTY // LIMIT 20 MINUT</div>
+          <div class="wanted-sub">KONTRAKT AKTYWNY // LIMIT 20 MINUT</div>
           <div class="wanted-photo-frame">
             <img id="wanted-photo-img" src="" alt="Cel zlecenia" />
             <div class="wanted-stamp">BRAK ODWROTU</div>
@@ -568,19 +592,19 @@
           <div class="wanted-location" id="wanted-location-name">Lokalizacja</div>
           <div class="wanted-desc" id="wanted-desc-text"></div>
           <div class="wanted-reward-row">
-            <span>NAGRODA: +150 XP</span>
-            <span class="wanted-penalty">KARA ZA CZAS: -150 XP</span>
+            <span id="wanted-reward-elo">NAGRODA: +140 ELO</span>
+            <span class="wanted-penalty" id="wanted-penalty-elo">KARA: -160 ELO</span>
           </div>
         </div>
-        <p class="bounty-lock-note">
-          Zlecenie zostało przyjęte. Nie można z niego zrezygnować — brak dowodu w ciągu 20 minut oznacza utratę 150 XP.
-        </p>
         <button type="button" class="btn btn-amber btn-full" id="bounty-goto-wheel">Przejdź do koła wyzwań</button>
       </div>
 
       <div class="bounty-stage" id="bstage-wheel">
+        <div class="bounty-live-timer-row">
+          <span class="wheel-kicker" style="margin:0;">LOSOWANIE ZADANIA</span>
+          <span class="mission-timer-pill" id="bounty-wheel-timer">20:00</span>
+        </div>
         <div class="wheel-stage-box">
-          <div class="wheel-kicker">LOSOWANIE ZADANIA</div>
           <h2 class="modal-title">Koło Fortuny</h2>
           <p class="modal-sub" id="wheel-status-text">Kliknij w koło, aby wylosować numer zadania</p>
 
@@ -606,7 +630,7 @@
             <div class="wheel-kicker">WYSZUKIWANIE ZADANIA</div>
             <h2 class="modal-title">Wylosowany numer: <span class="text-accent" id="dock-drawn-num">#1</span></h2>
           </div>
-          <span class="tag tag-amber">20:00</span>
+          <span class="mission-timer-pill" id="bounty-dock-timer">20:00</span>
         </div>
 
         <div class="dock-viewport" id="dock-viewport">
@@ -621,22 +645,22 @@
         <div class="mission-reveal-card">
           <div class="reveal-badge-row">
             <span class="tag tag-blue" id="reveal-task-num">ZADANIE #1</span>
-            <span class="tag tag-amber">CZAS: 20 MINUT</span>
+            <span class="mission-timer-pill" id="bounty-reveal-timer">20:00</span>
           </div>
           <div class="reveal-spot-name" id="reveal-spot-name">Lokalizacja</div>
           <div class="reveal-task-text" id="reveal-task-text"></div>
           <div class="reveal-rules-grid">
             <div class="reveal-rule-ok">
               <span>Sukces (&gt;10 głosów, 70% Tak)</span>
-              <strong>+150 XP</strong>
+              <strong id="reveal-reward-elo">+140 ELO</strong>
             </div>
             <div class="reveal-rule-bad">
               <span>Brak dowodu w czasie</span>
-              <strong>-150 XP</strong>
+              <strong id="reveal-penalty-elo">-160 ELO</strong>
             </div>
           </div>
         </div>
-        <button type="button" class="btn btn-green btn-full" id="bounty-accept-start">Rozpocznij odliczanie 20:00</button>
+        <button type="button" class="btn btn-green btn-full" id="bounty-accept-start">Przejdź do działania</button>
       </div>
 
     </div>
@@ -649,8 +673,8 @@
         <span class="mission-timer-pill" id="evidence-timer">20:00</span>
       </div>
       <div class="challenge-task-box" id="evidence-task-text"></div>
-      <p class="modal-sub">
-        Dodaj film, nagraj głosówkę (lub plik audio) albo zdjęcie. Zgłoszenie trafi anonimowo do zakładki Wyzwania. Nie możesz porzucić zlecenia — po upływie czasu stracisz 150 XP.
+      <p class="modal-sub" id="evidence-elo-info">
+        Dodaj film, nagraj głosówkę (lub plik audio) albo zdjęcie. Zgłoszenie trafi anonimowo do zakładki Wyzwania.
       </p>
 
       <input type="file" id="ev-video-input" accept="video/*" style="display:none;" />

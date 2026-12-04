@@ -1,80 +1,83 @@
 (function () {
-  const DB_NAME = "JehovaCatchingDB_v5";
+  const DB_NAME = "JehovaCatchingDB_v6";
   const DB_STORE = "kv";
 
-  const POLISH_CITIES = [
-    { name: "Poznań", region: "Wielkopolskie", lat: 52.4064, lng: 16.9252 },
-    { name: "Warszawa", region: "Mazowieckie", lat: 52.2297, lng: 21.0122 },
-    { name: "Kraków", region: "Małopolskie", lat: 50.0647, lng: 19.945 },
-    { name: "Wrocław", region: "Dolnośląskie", lat: 51.1079, lng: 17.0385 },
-    { name: "Gdańsk", region: "Pomorskie", lat: 54.352, lng: 18.6466 },
-    { name: "Gdynia", region: "Pomorskie", lat: 54.5189, lng: 18.5305 },
-    { name: "Sopot", region: "Pomorskie", lat: 54.4416, lng: 18.5601 },
-    { name: "Łódź", region: "Łódzkie", lat: 51.7592, lng: 19.456 },
-    { name: "Szczecin", region: "Zachodniopomorskie", lat: 53.4285, lng: 14.5528 },
-    { name: "Katowice", region: "Śląskie", lat: 50.2649, lng: 19.0238 },
-    { name: "Gliwice", region: "Śląskie", lat: 50.2945, lng: 18.6714 },
-    { name: "Bydgoszcz", region: "Kujawsko-pomorskie", lat: 53.1235, lng: 18.0084 },
-    { name: "Toruń", region: "Kujawsko-pomorskie", lat: 53.0138, lng: 18.5984 },
-    { name: "Lublin", region: "Lubelskie", lat: 51.2465, lng: 22.5684 },
-    { name: "Białystok", region: "Podlaskie", lat: 53.1325, lng: 23.1688 },
-    { name: "Rzeszów", region: "Podkarpackie", lat: 50.0412, lng: 21.9991 },
-    { name: "Olsztyn", region: "Warmińsko-mazurskie", lat: 53.7784, lng: 20.4801 },
-    { name: "Opole", region: "Opolskie", lat: 50.6751, lng: 17.9213 },
-    { name: "Kielce", region: "Świętokrzyskie", lat: 50.8661, lng: 20.6286 },
-    { name: "Zielona Góra", region: "Lubuskie", lat: 51.9356, lng: 15.5062 },
-    { name: "Gorzów Wielkopolski", region: "Lubuskie", lat: 52.7325, lng: 15.2369 },
-    { name: "Częstochowa", region: "Śląskie", lat: 50.8118, lng: 19.1203 },
-    { name: "Radom", region: "Mazowieckie", lat: 51.4027, lng: 21.1471 },
-    { name: "Sosnowiec", region: "Śląskie", lat: 50.2863, lng: 19.1041 },
-    { name: "Kalisz", region: "Wielkopolskie", lat: 51.7673, lng: 18.0853 },
-    { name: "Konin", region: "Wielkopolskie", lat: 52.223, lng: 18.2511 },
-    { name: "Piła", region: "Wielkopolskie", lat: 53.1511, lng: 16.738 },
-    { name: "Leszno", region: "Wielkopolskie", lat: 51.8403, lng: 16.5749 },
-    { name: "Gniezno", region: "Wielkopolskie", lat: 52.5349, lng: 17.5826 },
-    { name: "Bielsko-Biała", region: "Śląskie", lat: 49.8224, lng: 19.0444 },
-    { name: "Zakopane", region: "Małopolskie", lat: 49.2992, lng: 19.9496 }
+  const LOCAL_CITIES = [
+    { name: "Poznań", region: "Wielkopolskie" },
+    { name: "Warszawa", region: "Mazowieckie" },
+    { name: "Kraków", region: "Małopolskie" },
+    { name: "Wrocław", region: "Dolnośląskie" },
+    { name: "Gdańsk", region: "Pomorskie" },
+    { name: "Gdynia", region: "Pomorskie" },
+    { name: "Sopot", region: "Pomorskie" },
+    { name: "Łódź", region: "Łódzkie" },
+    { name: "Szczecin", region: "Zachodniopomorskie" },
+    { name: "Katowice", region: "Śląskie" },
+    { name: "Gliwice", region: "Śląskie" },
+    { name: "Bydgoszcz", region: "Kujawsko-pomorskie" },
+    { name: "Toruń", region: "Kujawsko-pomorskie" },
+    { name: "Lublin", region: "Lubelskie" },
+    { name: "Białystok", region: "Podlaskie" },
+    { name: "Rzeszów", region: "Podkarpackie" },
+    { name: "Olsztyn", region: "Warmińsko-mazurskie" },
+    { name: "Opole", region: "Opolskie" },
+    { name: "Kielce", region: "Świętokrzyskie" },
+    { name: "Zielona Góra", region: "Lubuskie" },
+    { name: "Gorzów Wielkopolski", region: "Lubuskie" },
+    { name: "Częstochowa", region: "Śląskie" },
+    { name: "Radom", region: "Mazowieckie" },
+    { name: "Kalisz", region: "Wielkopolskie" },
+    { name: "Konin", region: "Wielkopolskie" },
+    { name: "Piła", region: "Wielkopolskie" },
+    { name: "Leszno", region: "Wielkopolskie" },
+    { name: "Gniezno", region: "Wielkopolskie" },
+    { name: "Swarzędz", region: "Wielkopolskie" },
+    { name: "Luboń", region: "Wielkopolskie" },
+    { name: "Ostrów Wielkopolski", region: "Wielkopolskie" },
+    { name: "Bielsko-Biała", region: "Śląskie" },
+    { name: "Zakopane", region: "Małopolskie" },
+    { name: "Elbląg", region: "Warmińsko-mazurskie" },
+    { name: "Koszalin", region: "Zachodniopomorskie" },
+    { name: "Słupsk", region: "Pomorskie" },
+    { name: "Płock", region: "Mazowieckie" },
+    { name: "Tarnów", region: "Małopolskie" },
+    { name: "Nowy Sącz", region: "Małopolskie" },
+    { name: "Legnica", region: "Dolnośląskie" },
+    { name: "Wałbrzych", region: "Dolnośląskie" },
+    { name: "Jelenia Góra", region: "Dolnośląskie" }
   ];
 
   const RANKS = [
     {
       name: "Srebrny Łowca",
-      minXp: 0,
+      minElo: 0,
       cls: "rank-silver",
       icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"></path><path d="M9 12l2 2 4-4"></path></svg>`
     },
     {
       name: "Złoty Łowca",
-      minXp: 300,
+      minElo: 300,
       cls: "rank-gold",
       icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15 8.5 22 9.5 17 14.2 18.2 21 12 17.6 5.8 21 7 14.2 2 9.5 9 8.5 12 2"></polygon></svg>`
     },
     {
       name: "Platynowy Łowca",
-      minXp: 750,
+      minElo: 750,
       cls: "rank-platinum",
       icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l4 7 6 1-4.5 5 1 7-6.5-3.5L5.5 22l1-7L2 10l6-1 4-7z"></path><circle cx="12" cy="12" r="2.5"></circle></svg>`
     },
     {
       name: "Diamentowy Łowca",
-      minXp: 1500,
+      minElo: 1500,
       cls: "rank-diamond",
       icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6 3 18 3 22 9 12 21 2 9 6 3"></polygon><line x1="2" y1="9" x2="22" y2="9"></line><polyline points="12 21 8.5 9 12 3 15.5 9 12 21"></polyline></svg>`
     },
     {
       name: "Mistrzowski Łowca",
-      minXp: 3000,
+      minElo: 3000,
       cls: "rank-master",
       icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18h18l-1.5-10-4.5 4-3-6-3 6-4.5-4L3 18z"></path><line x1="5" y1="21" x2="19" y2="21"></line></svg>`
     }
-  ];
-
-  const MEME_QUOTES = [
-    "Jak widzisz dwa garnitury i walizkę na kółkach przy dworcu, odpalaj aparat zanim zmienią pozycję.",
-    "Dwa zdjęcia to podstawa — admin nie wierzy na słowo, admin wierzy w piksele.",
-    "Przyjmujesz list gończy — nie ma odwrotu. 20 minut albo żegnasz się ze 150 XP.",
-    "Jeśli w promieniu 200 metrów panuje cisza, to znaczy że właśnie jadą tramwajem na inny przystanek.",
-    "Prawdziwy łowca zawsze sprawdza mapę zanim wyjdzie na miasto."
   ];
 
   function openIDB() {
@@ -197,7 +200,7 @@
       email: "admin@jehovacatching.pl",
       password: "admin",
       role: "admin",
-      xp: 3450,
+      elo: 3420,
       reports: 14,
       missions: 8,
       confirms: 42,
@@ -205,18 +208,57 @@
       avatar: "",
       homeCity: "Poznań"
     },
+    krkradar: {
+      username: "KrkRadar",
+      email: "krk@radar.pl",
+      password: "123",
+      role: "player",
+      elo: 1840,
+      reports: 11,
+      missions: 6,
+      confirms: 19,
+      bio: "Kraków Główny pod pełnym nadzorem.",
+      avatar: "",
+      homeCity: "Kraków"
+    },
+    wawapatrol: {
+      username: "WawaPatrol",
+      email: "wawa@patrol.pl",
+      password: "123",
+      role: "player",
+      elo: 1120,
+      reports: 8,
+      missions: 4,
+      confirms: 15,
+      bio: "Metro Centrum codziennie rano.",
+      avatar: "",
+      homeCity: "Warszawa"
+    },
     mati_pzn: {
       username: "Mati_PZN",
       email: "mati@pzn.pl",
       password: "123",
       role: "player",
-      xp: 380,
+      elo: 540,
       reports: 4,
-      missions: 1,
+      missions: 2,
       confirms: 7,
       bio: "Patroluję centrum Poznania.",
       avatar: "",
       homeCity: "Poznań"
+    },
+    wrospot: {
+      username: "WroSpot",
+      email: "wro@spot.pl",
+      password: "123",
+      role: "player",
+      elo: 215,
+      reports: 2,
+      missions: 1,
+      confirms: 4,
+      bio: "Rynek i okolice.",
+      avatar: "",
+      homeCity: "Wrocław"
     }
   };
 
@@ -255,7 +297,7 @@
       createdAtTs: nowTs - 31 * minMs,
       lastSeen: "31 min temu",
       status: "verified",
-      reporter: "ZwiadPZN",
+      reporter: "Mati_PZN",
       confirmations: 4,
       desc: "Stoisko przy zejściu z placu w stronę Starego Rynku.",
       photos: [makeMockPhoto("STARY RYNEK // KADR 1", "#22c55e"), makeMockPhoto("STARY RYNEK // KADR 2", "#3b82f6")]
@@ -320,7 +362,7 @@
       createdAtTs: nowTs - 110 * minMs,
       lastSeen: "2 godz. temu",
       status: "verified",
-      reporter: "TrojmiastoEye",
+      reporter: "WroSpot",
       confirmations: 3,
       desc: "Stoisko przy wejściu do przejścia podziemnego.",
       photos: [makeMockPhoto("GDAŃSK // KADR 1", "#22c55e"), makeMockPhoto("GDAŃSK // KADR 2", "#3b82f6")]
@@ -335,7 +377,7 @@
       status: "pending",
       reporter: "Mati_PZN",
       confirmations: 1,
-      desc: "Zgłoszenie oczekujące w panelu admina (+100 XP po zatwierdzeniu).",
+      desc: "Zgłoszenie oczekujące w panelu admina (+100 ELO po zatwierdzeniu).",
       photos: [makeMockPhoto("PLAC WOLNOŚCI // KADR 1", "#f59e0b"), makeMockPhoto("PLAC WOLNOŚCI // KADR 2", "#f59e0b")]
     }
   ];
@@ -348,6 +390,7 @@
       spotCity: "Poznań — Rondo Kaponiera",
       taskNumber: 2,
       taskText: window.JCBounty ? window.JCBounty.MISSION_TASKS[1] : "",
+      rewardElo: 145,
       audio: createDemoWavDataUrl(),
       video: null,
       photo: makeMockPhoto("DOWÓD WYZWANIA #2", "#3b82f6"),
@@ -360,10 +403,11 @@
     {
       id: 502,
       anonCode: "#2044",
-      authorUsername: "admin",
+      authorUsername: "WawaPatrol",
       spotCity: "Poznań — ul. Półwiejska (Stary Browar)",
       taskNumber: 6,
       taskText: window.JCBounty ? window.JCBounty.MISSION_TASKS[5] : "",
+      rewardElo: 168,
       audio: createDemoWavDataUrl(),
       video: null,
       photo: makeMockPhoto("DOWÓD WYZWANIA #6", "#22c55e"),
@@ -386,6 +430,17 @@
   let homeVisibleLimit = 5;
   let listSortMode = "nearest";
 
+  function getUserElo(user) {
+    if (!user) return 0;
+    return Number(user.elo !== undefined ? user.elo : user.xp || 0);
+  }
+
+  function setUserElo(user, val) {
+    const clamped = Math.max(0, Math.round(val));
+    user.elo = clamped;
+    delete user.xp;
+  }
+
   async function persistAll() {
     await dbSet("users", usersDB);
     await dbSet("session", currentUser);
@@ -394,22 +449,22 @@
     await dbSet("activeMission", activeMission);
   }
 
-  function getRankInfo(xp) {
-    const val = Math.max(0, Number(xp) || 0);
+  function getRankInfo(elo) {
+    const val = Math.max(0, Number(elo) || 0);
     let current = RANKS[0];
     let next = RANKS[1];
     for (let i = 0; i < RANKS.length; i++) {
-      if (val >= RANKS[i].minXp) {
+      if (val >= RANKS[i].minElo) {
         current = RANKS[i];
         next = RANKS[i + 1] || null;
       }
     }
     let pct = 100;
-    let progressText = `${val} XP — Maksymalna ranga`;
+    let progressText = `${val} ELO — Maksymalna ranga`;
     if (next) {
-      const span = next.minXp - current.minXp;
-      pct = Math.max(0, Math.min(100, Math.round(((val - current.minXp) / span) * 100)));
-      progressText = `${val} / ${next.minXp} XP do: ${next.name}`;
+      const span = next.minElo - current.minElo;
+      pct = Math.max(0, Math.min(100, Math.round(((val - current.minElo) / span) * 100)));
+      progressText = `${val} / ${next.minElo} ELO do: ${next.name}`;
     }
     return { current, next, pct, progressText };
   }
@@ -475,7 +530,7 @@
   function animateProfileStats() {
     if (!currentUser) return;
     const rec = usersDB[currentUser.username.toLowerCase()] || currentUser;
-    animateCounter(document.getElementById("pstat-xp"), rec.xp || 0);
+    animateCounter(document.getElementById("pstat-elo"), getUserElo(rec));
     animateCounter(document.getElementById("pstat-reports"), rec.reports || 0);
     animateCounter(document.getElementById("pstat-missions"), rec.missions || 0);
     animateCounter(document.getElementById("pstat-confirms"), rec.confirms || 0);
@@ -493,8 +548,36 @@
   }
 
   document.querySelectorAll(".nav-btn").forEach((btn) => {
-    btn.addEventListener("click", () => switchTab(btn.dataset.target));
+    btn.addEventListener("click", () => {
+      if (isPickingPin && btn.dataset.target !== "screen-map") {
+        cancelPinPicking();
+      }
+      switchTab(btn.dataset.target);
+    });
   });
+
+  const pwaInstallBtn = document.getElementById("pwa-install-btn");
+  let deferredInstallPrompt = null;
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (pwaInstallBtn) pwaInstallBtn.style.display = "inline-flex";
+  });
+
+  if (pwaInstallBtn) {
+    pwaInstallBtn.addEventListener("click", async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      pwaInstallBtn.style.display = "none";
+    });
+  }
+
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.protocol === "http:")) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
 
   const polandMap = L.map("poland-map", {
     center: [userLocation.lat, userLocation.lng],
@@ -510,7 +593,17 @@
   let markersById = {};
   let userPinMarker = null;
   let userRadiusCircle = null;
-  let pickingForWizard = false;
+
+  let isPickingPin = false;
+  let draftPinCoords = null;
+  let draftPinMarker = null;
+
+  const pickingPanel = document.getElementById("picking-panel");
+  const pickingDistBadge = document.getElementById("picking-dist-badge");
+  const pickingCoordsText = document.getElementById("picking-coords-text");
+  const pickingSimBtn = document.getElementById("picking-sim-btn");
+  const confirmPinBtn = document.getElementById("confirm-pin-btn");
+  const mapFabGroup = document.getElementById("map-fab-group");
 
   function ensureNearbyDemoSpot(lat, lng) {
     if (localSpotAdded) return;
@@ -527,7 +620,7 @@
         createdAtTs: Date.now() - 4 * 60 * 1000,
         lastSeen: "4 min temu",
         status: "verified",
-        reporter: "RadarLokalny",
+        reporter: "Mati_PZN",
         confirmations: 3,
         desc: "Widziani bardzo blisko Twojej pozycji GPS.",
         photos: [
@@ -572,13 +665,6 @@
     showToast("Wyśrodkowano na Twoim GPS");
   });
 
-  document.getElementById("map-globe-btn").addEventListener("click", () => {
-    if (window.JCGlobe) window.JCGlobe.reopenGlobe();
-  });
-  document.getElementById("home-open-globe-btn").addEventListener("click", () => {
-    if (window.JCGlobe) window.JCGlobe.reopenGlobe();
-  });
-
   window.addEventListener("jc:location-ready", (e) => {
     if (!e.detail) return;
     userLocation = { lat: e.detail.lat, lng: e.detail.lng };
@@ -597,6 +683,92 @@
       renderAllUI();
       polandMap.setView([userLocation.lat, userLocation.lng], 15, { animate: true });
     }, 90);
+  });
+
+  function updatePickingPanel() {
+    if (!draftPinCoords) {
+      pickingDistBadge.className = "tag tag-amber";
+      pickingDistBadge.textContent = "Dotknij mapę";
+      pickingCoordsText.textContent = "Postaw pinezkę w promieniu 200 m od swojej pozycji i zatwierdź.";
+      pickingSimBtn.style.display = "none";
+      confirmPinBtn.disabled = true;
+      return;
+    }
+
+    const dist = getDistanceMeters(userLocation.lat, userLocation.lng, draftPinCoords.lat, draftPinCoords.lng);
+    const inRange = dist <= 200;
+    pickingDistBadge.className = `tag ${inRange ? "tag-green" : "tag-red"}`;
+    pickingDistBadge.textContent = inRange ? `${dist} m — OK` : `${formatDist(dist)} — za daleko`;
+    pickingCoordsText.textContent = inRange
+      ? `Pinezka: ${draftPinCoords.lat.toFixed(5)} N, ${draftPinCoords.lng.toFixed(5)} E. Kliknij „Zatwierdź pinezkę”.`
+      : `Pinezka jest dalej niż 200 m od Ciebie (${formatDist(dist)}). Przestaw bliżej niebieskiego okręgu.`;
+    pickingSimBtn.style.display = inRange ? "none" : "inline-flex";
+    confirmPinBtn.disabled = !inRange;
+  }
+
+  function startPinPicking() {
+    if (!requireLogin("zgłosić punkt")) return;
+    switchTab("screen-map");
+    isPickingPin = true;
+    draftPinCoords = null;
+    if (draftPinMarker) {
+      polandMap.removeLayer(draftPinMarker);
+      draftPinMarker = null;
+    }
+    document.getElementById("poland-map").classList.add("picking-mode");
+    mapFabGroup.style.display = "none";
+    pickingPanel.classList.add("open");
+    updatePickingPanel();
+    polandMap.flyTo([userLocation.lat, userLocation.lng], 16, { duration: 0.65 });
+  }
+
+  function cancelPinPicking() {
+    isPickingPin = false;
+    draftPinCoords = null;
+    if (draftPinMarker) {
+      polandMap.removeLayer(draftPinMarker);
+      draftPinMarker = null;
+    }
+    document.getElementById("poland-map").classList.remove("picking-mode");
+    pickingPanel.classList.remove("open");
+    mapFabGroup.style.display = "flex";
+  }
+
+  polandMap.on("click", (e) => {
+    if (!isPickingPin) return;
+    draftPinCoords = {
+      lat: Number(e.latlng.lat.toFixed(5)),
+      lng: Number(e.latlng.lng.toFixed(5))
+    };
+    if (draftPinMarker) polandMap.removeLayer(draftPinMarker);
+    const pinIcon = L.divIcon({
+      className: "",
+      html: `<div class="custom-pin draft-pin"></div>`,
+      iconSize: [20, 20],
+      iconAnchor: [10, 10]
+    });
+    draftPinMarker = L.marker([draftPinCoords.lat, draftPinCoords.lng], { icon: pinIcon }).addTo(polandMap);
+    updatePickingPanel();
+  });
+
+  document.getElementById("cancel-pick-btn").addEventListener("click", cancelPinPicking);
+
+  pickingSimBtn.addEventListener("click", () => {
+    if (!draftPinCoords) return;
+    userLocation = {
+      lat: Number((draftPinCoords.lat + 0.00028).toFixed(5)),
+      lng: Number((draftPinCoords.lng + 0.00028).toFixed(5))
+    };
+    renderUserPin();
+    updatePickingPanel();
+    showToast("Podejście testowe: 45 m od pinezki");
+  });
+
+  confirmPinBtn.addEventListener("click", () => {
+    if (!draftPinCoords) return;
+    const confirmedCoords = { ...draftPinCoords };
+    cancelPinPicking();
+    openReportWizard(confirmedCoords);
   });
 
   const gmapsModal = document.getElementById("gmaps-modal");
@@ -662,7 +834,7 @@
 
       const popupHtml = `
         <div class="popup-box">
-          <strong style="font-size:0.93rem;display:block;margin-bottom:4px;">${spot.city}</strong>
+          <strong style="font-size:0.92rem;display:block;margin-bottom:4px;">${spot.city}</strong>
           <div class="popup-gallery ${spot.photos.length < 2 ? "single" : ""}">${photosHtml}</div>
           <div class="popup-meta">
             <strong>Ostatnio widziano:</strong> <span style="color:#60a5fa;">${spot.lastSeen}</span><br/>
@@ -676,7 +848,7 @@
             <button class="btn btn-ghost btn-xs" onclick="askGoogleMapsNavigation(${spot.id})">Nawiguj</button>
           </div>
           <button class="btn btn-amber btn-full btn-sm" onclick="window.JCBounty.openBountyFlow(${spot.id})">
-            Przyjmij zlecenie (+150 XP)
+            Przyjmij zlecenie (100–180 ELO)
           </button>
         </div>
       `;
@@ -760,7 +932,75 @@
     }
 
     renderChallengesUI();
+    renderRankingUI();
     renderProfileAndAdmin(pendingSpots);
+  }
+
+  function renderRankingUI() {
+    const players = Object.values(usersDB).sort((a, b) => getUserElo(b) - getUserElo(a));
+    document.getElementById("ranking-total-players").textContent = `${players.length} graczy`;
+
+    const podiumEl = document.getElementById("ranking-podium");
+    const listEl = document.getElementById("ranking-list-container");
+
+    const buildAvatarHtml = (u, cls) => {
+      if (u.avatar) return `<div class="${cls}"><img src="${u.avatar}" alt="${u.username}" /></div>`;
+      return `<div class="${cls}">${u.username.charAt(0).toUpperCase()}</div>`;
+    };
+
+    const podiumOrder = [
+      { idx: 1, place: 2 },
+      { idx: 0, place: 1 },
+      { idx: 2, place: 3 }
+    ];
+
+    podiumEl.innerHTML = podiumOrder
+      .map(({ idx, place }) => {
+        const u = players[idx];
+        if (!u) return `<div></div>`;
+        const elo = getUserElo(u);
+        const rank = getRankInfo(elo).current;
+        return `
+          <div class="podium-card place-${place}">
+            <div class="podium-pos">#${place}</div>
+            ${buildAvatarHtml(u, "podium-avatar")}
+            <div class="podium-name">${u.username}</div>
+            <div class="podium-elo">${elo} ELO</div>
+            <div style="font-size:0.64rem;color:var(--muted);">${rank.name}</div>
+          </div>
+        `;
+      })
+      .join("");
+
+    const myKey = currentUser ? currentUser.username.toLowerCase() : "";
+    listEl.innerHTML = players
+      .map((u, idx) => {
+        const elo = getUserElo(u);
+        const rank = getRankInfo(elo).current;
+        const isMe = u.username.toLowerCase() === myKey;
+        return `
+          <div class="ranking-row ${isMe ? "is-me" : ""}">
+            <div class="ranking-pos">#${idx + 1}</div>
+            ${buildAvatarHtml(u, "ranking-avatar")}
+            <div class="ranking-info">
+              <div class="ranking-name">
+                <span>${u.username}</span>
+                ${isMe ? `<span class="tag tag-blue">TY</span>` : ""}
+              </div>
+              <div class="ranking-meta">
+                <span class="${rank.cls}" style="font-weight:600;">${rank.name}</span>
+                <span>• ${u.homeCity || "Polska"}</span>
+                <span>• Zadania: ${u.missions || 0}</span>
+              </div>
+            </div>
+            <div class="ranking-elo-col">
+              <div class="ranking-elo-val">${elo}</div>
+              <div class="ranking-elo-lbl">ELO</div>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
   }
 
   function renderChallengesUI() {
@@ -774,12 +1014,13 @@
       .map((ch) => {
         const total = ch.yesCount + ch.noCount;
         const pct = total > 0 ? Math.round((ch.yesCount / total) * 100) : 0;
+        const reward = ch.rewardElo || 150;
         const userKey = currentUser ? currentUser.username.toLowerCase() : null;
         const myVote = userKey && ch.voters ? ch.voters[userKey] : null;
         const isAdmin = currentUser && currentUser.role === "admin";
 
-        let statusTag = `<span class="tag tag-amber">Głosowanie</span>`;
-        if (ch.status === "approved") statusTag = `<span class="tag tag-green">Zaliczone (+150 XP)</span>`;
+        let statusTag = `<span class="tag tag-amber">+${reward} ELO</span>`;
+        if (ch.status === "approved") statusTag = `<span class="tag tag-green">Zaliczone (+${reward} ELO)</span>`;
         if (ch.status === "rejected") statusTag = `<span class="tag tag-red">Odrzucone</span>`;
 
         let mediaHtml = "";
@@ -806,7 +1047,7 @@
           ch.status === "voting" && isAdmin
             ? `
           <div style="display:flex;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
-            <button class="btn btn-green btn-xs" style="flex:1;" onclick="adminApproveChallenge(${ch.id})">Admin: Zatwierdź (+150 XP)</button>
+            <button class="btn btn-green btn-xs" style="flex:1;" onclick="adminApproveChallenge(${ch.id})">Admin: Zatwierdź (+${reward} ELO)</button>
             <button class="btn btn-danger btn-xs" style="flex:1;" onclick="adminRejectChallenge(${ch.id})">Admin: Odrzuć</button>
           </div>
         `
@@ -846,9 +1087,10 @@
   }
 
   function awardChallengeAuthor(ch) {
+    const reward = ch.rewardElo || 150;
     const key = (ch.authorUsername || "").toLowerCase();
     if (usersDB[key]) {
-      usersDB[key].xp = (usersDB[key].xp || 0) + 150;
+      setUserElo(usersDB[key], getUserElo(usersDB[key]) + reward);
       usersDB[key].missions = (usersDB[key].missions || 0) + 1;
       if (currentUser && currentUser.username.toLowerCase() === key) {
         currentUser = { ...usersDB[key] };
@@ -875,9 +1117,10 @@
     const ratio = total > 0 ? ch.yesCount / total : 0;
 
     if (total > 10 && ratio >= 0.7) {
+      const reward = ch.rewardElo || 150;
       ch.status = "approved";
       awardChallengeAuthor(ch);
-      showToast("Próg przekroczony (>10 głosów i >=70% Tak) — przyznano 150 XP");
+      showToast(`Próg przekroczony — przyznano +${reward} ELO`);
     } else {
       showToast("Głos został zapisany");
     }
@@ -890,11 +1133,12 @@
     if (!currentUser || currentUser.role !== "admin") return;
     const ch = challenges.find((c) => c.id === challengeId);
     if (!ch || ch.status !== "voting") return;
+    const reward = ch.rewardElo || 150;
     ch.status = "approved";
     awardChallengeAuthor(ch);
     await persistAll();
     renderAllUI();
-    showToast("Admin zatwierdził wyzwanie (+150 XP dla autora)");
+    showToast(`Admin zatwierdził wyzwanie (+${reward} ELO dla autora)`);
   };
 
   window.adminRejectChallenge = async function (challengeId) {
@@ -907,21 +1151,21 @@
     showToast("Admin odrzucił wyzwanie");
   };
 
-  async function applyMissionPenalty(username) {
+  async function applyMissionPenalty(username, penaltyAmount = 150) {
     const key = (username || (currentUser && currentUser.username) || "").toLowerCase();
     if (key && usersDB[key]) {
-      const oldRank = getRankInfo(usersDB[key].xp || 0).current.name;
-      usersDB[key].xp = Math.max(0, (usersDB[key].xp || 0) - 150);
-      const newRank = getRankInfo(usersDB[key].xp).current.name;
+      const oldRank = getRankInfo(getUserElo(usersDB[key])).current.name;
+      setUserElo(usersDB[key], getUserElo(usersDB[key]) - penaltyAmount);
+      const newRank = getRankInfo(getUserElo(usersDB[key])).current.name;
       if (currentUser && currentUser.username.toLowerCase() === key) {
         currentUser = { ...usersDB[key] };
       }
       await persistAll();
       renderAllUI();
       if (oldRank !== newRank) {
-        showToast(`Czas minął: -150 XP. Spadek rangi na: ${newRank}`);
+        showToast(`Czas minął: -${penaltyAmount} ELO. Spadek rangi na: ${newRank}`);
       } else {
-        showToast("Czas 20 minut na zlecenie minął — straciłeś 150 XP");
+        showToast(`Czas minął — straciłeś ${penaltyAmount} ELO`);
       }
     } else {
       showToast("Czas 20 minut na zlecenie minął");
@@ -929,40 +1173,113 @@
   }
 
   function setupCitySearch(inputEl, resultsEl, onSelect) {
-    function renderOptions(query) {
-      const q = (query || "").trim().toLowerCase();
-      const matches = POLISH_CITIES.filter(
-        (c) => c.name.toLowerCase().includes(q) || c.region.toLowerCase().includes(q)
-      ).slice(0, 8);
+    let debounceTimer = null;
+    let activeReqId = 0;
 
-      if (matches.length === 0) {
-        resultsEl.innerHTML = `<div class="city-option" style="color:var(--muted);cursor:default;">Brak wyników</div>`;
-      } else {
-        resultsEl.innerHTML = matches
-          .map(
-            (c) => `
-          <div class="city-option" data-city="${c.name}">
-            <strong>${c.name}</strong>
-            <span>${c.region}</span>
-          </div>
-        `
-          )
-          .join("");
-        resultsEl.querySelectorAll(".city-option[data-city]").forEach((opt) => {
-          opt.addEventListener("click", () => {
-            const chosen = POLISH_CITIES.find((c) => c.name === opt.dataset.city);
-            if (!chosen) return;
-            inputEl.value = chosen.name;
-            resultsEl.classList.remove("open");
-            onSelect(chosen);
-          });
-        });
+    function renderList(items, loadingText) {
+      let html = items
+        .map(
+          (c, idx) => `
+        <div class="city-option" data-idx="${idx}">
+          <strong>${c.name}</strong>
+          <span>${c.region || "Polska"}</span>
+        </div>
+      `
+        )
+        .join("");
+
+      if (loadingText) {
+        html += `<div class="city-option" style="color:var(--muted);cursor:default;">${loadingText}</div>`;
+      } else if (items.length === 0) {
+        html = `<div class="city-option" style="color:var(--muted);cursor:default;">Brak wyników</div>`;
       }
+
+      resultsEl.innerHTML = html;
+      resultsEl.querySelectorAll(".city-option[data-idx]").forEach((opt) => {
+        opt.addEventListener("click", () => {
+          const chosen = items[Number(opt.dataset.idx)];
+          if (!chosen) return;
+          inputEl.value = chosen.name;
+          resultsEl.classList.remove("open");
+          onSelect(chosen);
+        });
+      });
       resultsEl.classList.add("open");
     }
 
-    inputEl.addEventListener("focus", () => renderOptions(inputEl.value));
-    inputEl.addEventListener("input", () => renderOptions(inputEl.value));
+    function getLocalMatches(q) {
+      const low = q.toLowerCase();
+      return LOCAL_CITIES.filter(
+        (c) => c.name.toLowerCase().includes(low) || c.region.toLowerCase().includes(low)
+      ).slice(0, 8);
+    }
+
+    async function fetchNominatimCities(query, reqId, baseLocal) {
+      try {
+        const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=pl&limit=12&accept-language=pl&q=${encodeURIComponent(query)}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("net");
+        const data = await res.json();
+        if (reqId !== activeReqId) return;
+
+        const seen = new Set();
+        const combined = [];
+
+        const pushUnique = (name, region) => {
+          if (!name) return;
+          const cleanName = name.trim();
+          const cleanReg = (region || "Polska").replace(/^województwo\s+/i, "").trim();
+          const k = `${cleanName.toLowerCase()}|${cleanReg.toLowerCase()}`;
+          if (seen.has(k)) return;
+          seen.add(k);
+          combined.push({ name: cleanName, region: cleanReg });
+        };
+
+        data.forEach((item) => {
+          const addr = item.address || {};
+          const placeName =
+            addr.city ||
+            addr.town ||
+            addr.village ||
+            addr.hamlet ||
+            addr.suburb ||
+            addr.municipality ||
+            item.name;
+          const state = addr.state || "";
+          const county = addr.county || "";
+          const regionStr = state && county && !county.toLowerCase().includes(placeName.toLowerCase())
+            ? `${county}, ${state}`
+            : state || county || "Polska";
+          pushUnique(placeName, regionStr);
+        });
+
+        baseLocal.forEach((c) => pushUnique(c.name, c.region));
+        renderList(combined.slice(0, 10), null);
+      } catch {
+        if (reqId !== activeReqId) return;
+        renderList(baseLocal, null);
+      }
+    }
+
+    function triggerSearch() {
+      const q = (inputEl.value || "").trim();
+      const localMatches = getLocalMatches(q);
+
+      if (q.length < 2) {
+        renderList(localMatches, null);
+        return;
+      }
+
+      renderList(localMatches, "Szukanie w bazie miejscowości Polski...");
+      clearTimeout(debounceTimer);
+      const reqId = ++activeReqId;
+      debounceTimer = setTimeout(() => {
+        fetchNominatimCities(q, reqId, localMatches);
+      }, 320);
+    }
+
+    inputEl.addEventListener("focus", triggerSearch);
+    inputEl.addEventListener("input", triggerSearch);
     document.addEventListener("click", (e) => {
       if (!inputEl.contains(e.target) && !resultsEl.contains(e.target)) {
         resultsEl.classList.remove("open");
@@ -1093,7 +1410,7 @@
     if (regStep === 3) {
       const pill = document.getElementById("reg-selected-city");
       if (regSelectedCity) {
-        pill.textContent = `Wybrana lokalizacja główna: ${regSelectedCity.name} (${regSelectedCity.region})`;
+        pill.textContent = `Wybrana lokalizacja: ${regSelectedCity.name} (${regSelectedCity.region})`;
         pill.style.display = "block";
       } else {
         pill.style.display = "none";
@@ -1139,7 +1456,7 @@
       email,
       password,
       role: "player",
-      xp: 50,
+      elo: 100,
       reports: 0,
       missions: 0,
       confirms: 0,
@@ -1160,7 +1477,7 @@
     regPasswordConfirm.value = "";
     document.getElementById("reg-city-search").value = "";
 
-    showToast(`Konto utworzone. Witaj, ${username}`);
+    showToast(`Konto utworzone. Witaj, ${username} (+100 ELO na start)`);
     renderAllUI();
     animateProfileStats();
   });
@@ -1238,14 +1555,20 @@
 
   cropStage.addEventListener("pointerdown", (e) => {
     isDraggingCrop = true;
-    cropDragStart = { x: e.clientX - cropOffsetX, y: e.clientY - cropOffsetY };
+    const rect = cropStage.getBoundingClientRect();
+    const ratio = 280 / rect.width;
+    cropDragStart = {
+      x: e.clientX * ratio - cropOffsetX,
+      y: e.clientY * ratio - cropOffsetY,
+      ratio
+    };
     cropStage.setPointerCapture(e.pointerId);
   });
 
   cropStage.addEventListener("pointermove", (e) => {
     if (!isDraggingCrop) return;
-    cropOffsetX = e.clientX - cropDragStart.x;
-    cropOffsetY = e.clientY - cropDragStart.y;
+    cropOffsetX = e.clientX * cropDragStart.ratio - cropDragStart.x;
+    cropOffsetY = e.clientY * cropDragStart.ratio - cropDragStart.y;
     drawCropCanvas();
   });
 
@@ -1267,8 +1590,7 @@
     const out = document.createElement("canvas");
     out.width = 256;
     out.height = 256;
-    const outCtx = out.getContext("2d");
-    outCtx.drawImage(cropCanvas, 0, 0, 280, 280, 0, 0, 256, 256);
+    out.getContext("2d").drawImage(cropCanvas, 0, 0, 280, 280, 0, 0, 256, 256);
     const dataUrl = out.toDataURL("image/jpeg", 0.86);
 
     const key = currentUser.username.toLowerCase();
@@ -1277,7 +1599,7 @@
     await persistAll();
     cropModal.classList.remove("open");
     renderAllUI();
-    showToast("Avatar został wykadrowany i zapisany");
+    showToast("Avatar został zapisany");
   });
 
   const bioEditorWrap = document.getElementById("bio-editor-wrap");
@@ -1330,7 +1652,7 @@
       await persistAll();
       cityEditorWrap.style.display = "none";
       renderAllUI();
-      showToast(`Lokalizacja główna zmieniona na: ${chosen.name}`);
+      showToast(`Lokalizacja główna: ${chosen.name}`);
     }
   );
 
@@ -1366,7 +1688,8 @@
     document.getElementById("profile-bio-display").textContent =
       currentUser.bio || "Brak opisu bio. Kliknij „Edytuj bio”, aby coś dodać.";
 
-    const rankInfo = getRankInfo(currentUser.xp || 0);
+    const eloVal = getUserElo(currentUser);
+    const rankInfo = getRankInfo(eloVal);
     const rankBadgeEl = document.getElementById("profile-rank-badge");
     rankBadgeEl.className = `rank-badge-wrap ${rankInfo.current.cls}`;
     rankBadgeEl.innerHTML = `<div class="rank-icon-box">${rankInfo.current.icon}</div><span>${rankInfo.current.name}</span>`;
@@ -1385,7 +1708,7 @@
       avLetter.textContent = currentUser.username.charAt(0).toUpperCase();
     }
 
-    document.getElementById("pstat-xp").textContent = currentUser.xp || 0;
+    document.getElementById("pstat-elo").textContent = eloVal;
     document.getElementById("pstat-reports").textContent = currentUser.reports || 0;
     document.getElementById("pstat-missions").textContent = currentUser.missions || 0;
     document.getElementById("pstat-confirms").textContent = currentUser.confirms || 0;
@@ -1419,7 +1742,7 @@
                 <div style="font-size:0.82rem;color:#d4d4d8;margin-bottom:6px;">${spot.desc}</div>
                 <div class="spot-photos-row">${pics}</div>
                 <div style="display:flex;gap:8px;margin-top:12px;">
-                  <button class="btn btn-green btn-sm" style="flex:1;" onclick="adminApproveSpot(${spot.id})">Zatwierdź (+100 XP dla autora)</button>
+                  <button class="btn btn-green btn-sm" style="flex:1;" onclick="adminApproveSpot(${spot.id})">Zatwierdź (+100 ELO)</button>
                   <button class="btn btn-danger btn-sm" style="flex:1;" onclick="adminRejectSpot(${spot.id})">Odrzuć</button>
                 </div>
               </div>
@@ -1443,7 +1766,7 @@
 
     const authorKey = (spot.reporter || "").toLowerCase();
     if (usersDB[authorKey]) {
-      usersDB[authorKey].xp = (usersDB[authorKey].xp || 0) + 100;
+      setUserElo(usersDB[authorKey], getUserElo(usersDB[authorKey]) + 100);
       usersDB[authorKey].reports = (usersDB[authorKey].reports || 0) + 1;
       if (currentUser.username.toLowerCase() === authorKey) {
         currentUser = { ...usersDB[authorKey] };
@@ -1452,7 +1775,7 @@
 
     await persistAll();
     renderAllUI();
-    showToast(`Zatwierdzono na mapę. Autor (${spot.reporter}) otrzymał +100 XP`);
+    showToast(`Zatwierdzono na mapę. Autor (${spot.reporter}) otrzymał +100 ELO`);
   };
 
   window.adminRejectSpot = async function (id) {
@@ -1476,31 +1799,35 @@
   const wizPrevBtn = document.getElementById("wiz-prev-btn");
   const wizNextBtn = document.getElementById("wiz-next-btn");
   const wizPhotoInput = document.getElementById("wiz-photo-input");
-  const pickingBanner = document.getElementById("picking-banner");
 
   let wizardStep = 1;
   let draftReport = { lat: userLocation.lat, lng: userLocation.lng, city: "", desc: "", photos: [] };
 
-  function openReportWizard(resetDraft = true) {
-    if (!requireLogin("zgłosić punkt")) return;
-    if (resetDraft) {
-      wizardStep = 1;
-      draftReport = { lat: userLocation.lat, lng: userLocation.lng, city: "", desc: "", photos: [] };
-      document.getElementById("wiz-city").value = "";
-      document.getElementById("wiz-desc").value = "";
-    }
+  function openReportWizard(coords) {
+    wizardStep = 1;
+    draftReport = {
+      lat: coords.lat,
+      lng: coords.lng,
+      city: "",
+      desc: "",
+      photos: []
+    };
+    document.getElementById("wiz-city").value = "";
+    document.getElementById("wiz-desc").value = "";
+    document.getElementById("wiz-coords-pill").textContent =
+      `Pinezka zatwierdzona: ${coords.lat.toFixed(5)} N, ${coords.lng.toFixed(5)} E`;
     updateWizardUI();
     wizardModal.classList.add("open");
   }
 
-  document.getElementById("home-start-report-btn").addEventListener("click", () => openReportWizard(true));
-  document.getElementById("map-add-wizard-btn").addEventListener("click", () => openReportWizard(true));
-  document.getElementById("list-report-btn").addEventListener("click", () => openReportWizard(true));
+  document.getElementById("home-start-report-btn").addEventListener("click", startPinPicking);
+  document.getElementById("map-add-wizard-btn").addEventListener("click", startPinPicking);
+  document.getElementById("list-report-btn").addEventListener("click", startPinPicking);
   document.getElementById("home-goto-map-btn").addEventListener("click", () => switchTab("screen-map"));
 
   function updateWizardUI() {
-    document.getElementById("wizard-step-label").textContent = `Krok ${wizardStep} z 4`;
-    for (let i = 1; i <= 4; i++) {
+    document.getElementById("wizard-step-label").textContent = `Krok ${wizardStep} z 3`;
+    for (let i = 1; i <= 3; i++) {
       document.getElementById(`wstep-${i}`).classList.toggle("active", i === wizardStep);
       const bar = document.getElementById(`wbar-${i}`);
       bar.classList.toggle("done", i < wizardStep);
@@ -1508,29 +1835,16 @@
     }
 
     wizPrevBtn.textContent = wizardStep === 1 ? "Anuluj" : "Wstecz";
-    wizNextBtn.textContent = wizardStep === 4 ? "Wyślij do admina" : "Dalej";
+    wizNextBtn.textContent = wizardStep === 3 ? "Wyślij do admina" : "Dalej";
 
     if (wizardStep === 1) {
-      const dist = getDistanceMeters(userLocation.lat, userLocation.lng, draftReport.lat, draftReport.lng);
-      const ok = dist <= 200;
-      document.getElementById("wiz-coords").value = `${draftReport.lat.toFixed(5)} N, ${draftReport.lng.toFixed(5)} E`;
-      const box = document.getElementById("wizard-distance-box");
-      box.className = `distance-alert ${ok ? "ok" : "bad"}`;
-      box.innerHTML = ok
-        ? `<strong>W zasięgu: ${dist} m</strong><br/>Jesteś w promieniu 200 m od punktu.`
-        : `<strong>Za daleko: ${formatDist(dist)}</strong><br/>Musisz być maksymalnie 200 m od zgłaszanego miejsca.`;
-      document.getElementById("wiz-sim-close-btn").style.display = ok ? "none" : "inline-flex";
-      wizNextBtn.disabled = !ok;
-    }
-
-    if (wizardStep === 2) {
       const valid =
         document.getElementById("wiz-city").value.trim().length >= 3 &&
         document.getElementById("wiz-desc").value.trim().length >= 4;
       wizNextBtn.disabled = !valid;
     }
 
-    if (wizardStep === 3) {
+    if (wizardStep === 2) {
       const count = draftReport.photos.length;
       document.getElementById("wiz-photo-counter").textContent = `Dodano: ${count} / 2 wymaganych`;
       document.getElementById("wiz-photo-preview").innerHTML = draftReport.photos
@@ -1546,7 +1860,7 @@
       wizNextBtn.disabled = count < 2;
     }
 
-    if (wizardStep === 4) {
+    if (wizardStep === 3) {
       draftReport.city = document.getElementById("wiz-city").value.trim();
       draftReport.desc = document.getElementById("wiz-desc").value.trim();
       document.getElementById("wiz-summary-box").innerHTML = `
@@ -1562,51 +1876,10 @@
   }
 
   document.getElementById("wiz-city").addEventListener("input", () => {
-    if (wizardStep === 2) updateWizardUI();
+    if (wizardStep === 1) updateWizardUI();
   });
   document.getElementById("wiz-desc").addEventListener("input", () => {
-    if (wizardStep === 2) updateWizardUI();
-  });
-
-  document.getElementById("wiz-use-gps-btn").addEventListener("click", () => {
-    draftReport.lat = userLocation.lat;
-    draftReport.lng = userLocation.lng;
-    updateWizardUI();
-  });
-
-  document.getElementById("wiz-sim-close-btn").addEventListener("click", () => {
-    userLocation = {
-      lat: Number((draftReport.lat + 0.00028).toFixed(5)),
-      lng: Number((draftReport.lng + 0.00028).toFixed(5))
-    };
-    renderUserPin();
-    updateWizardUI();
-    showToast("Podejście testowe: 45 m od punktu");
-  });
-
-  document.getElementById("wiz-pick-map-btn").addEventListener("click", () => {
-    wizardModal.classList.remove("open");
-    switchTab("screen-map");
-    pickingForWizard = true;
-    document.getElementById("poland-map").classList.add("picking-mode");
-    pickingBanner.style.display = "flex";
-  });
-
-  document.getElementById("cancel-pick-btn").addEventListener("click", () => {
-    pickingForWizard = false;
-    document.getElementById("poland-map").classList.remove("picking-mode");
-    pickingBanner.style.display = "none";
-    wizardModal.classList.add("open");
-  });
-
-  polandMap.on("click", (e) => {
-    if (!pickingForWizard) return;
-    pickingForWizard = false;
-    document.getElementById("poland-map").classList.remove("picking-mode");
-    pickingBanner.style.display = "none";
-    draftReport.lat = Number(e.latlng.lat.toFixed(5));
-    draftReport.lng = Number(e.latlng.lng.toFixed(5));
-    openReportWizard(false);
+    if (wizardStep === 1) updateWizardUI();
   });
 
   document.getElementById("wiz-photo-drop").addEventListener("click", () => wizPhotoInput.click());
@@ -1633,7 +1906,7 @@
   });
 
   wizNextBtn.addEventListener("click", async () => {
-    if (wizardStep < 4) {
+    if (wizardStep < 3) {
       wizardStep += 1;
       updateWizardUI();
     } else {
@@ -1653,7 +1926,7 @@
       await persistAll();
       wizardModal.classList.remove("open");
       renderAllUI();
-      showToast("Wysłano do admina (+100 XP po zatwierdzeniu)");
+      showToast("Wysłano do admina (+100 ELO po zatwierdzeniu)");
     }
   });
 
@@ -1751,7 +2024,7 @@
     const key = currentUser.username.toLowerCase();
     if (usersDB[key]) {
       usersDB[key].confirms = (usersDB[key].confirms || 0) + 1;
-      usersDB[key].xp = (usersDB[key].xp || 0) + 25;
+      setUserElo(usersDB[key], getUserElo(usersDB[key]) + 25);
       currentUser = { ...usersDB[key] };
     }
 
@@ -1759,7 +2032,7 @@
     confirmModal.classList.remove("open");
     renderAllUI();
     if (markersById[spot.id]) markersById[spot.id].openPopup();
-    showToast("Potwierdzono obecność (+25 XP)");
+    showToast("Potwierdzono obecność (+25 ELO)");
   });
 
   window.JCApp = {
@@ -1798,9 +2071,6 @@
       userLocation = { ...window.JCDetectedLocation };
       ensureNearbyDemoSpot(userLocation.lat, userLocation.lng);
     }
-
-    document.getElementById("meme-quote-box").textContent =
-      MEME_QUOTES[Math.floor(Math.random() * MEME_QUOTES.length)];
 
     renderUserPin();
     renderAllUI();

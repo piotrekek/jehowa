@@ -14,27 +14,42 @@
   const globeContainer = document.getElementById("globe-container");
   const searchToast = document.getElementById("search-toast");
   const searchToastText = document.getElementById("search-toast-text");
-  const globeHint = document.getElementById("globe-hint");
 
+  const RADIUS = 1.45;
   let detectedCoords = null;
   let threeInitialized = false;
   let scene, camera, renderer, earthPitchGroup, earthYawGroup;
   let earthCanvas, earthCtx, earthTexture, earthMesh, markerDot, markerRing;
   let worldCountries = [];
+  let countriesLoaded = false;
 
-  const RADIUS = 1.45;
-  const raycaster = new THREE.Raycaster();
-  const pointerNDC = new THREE.Vector2();
-  let isDraggingGlobe = false;
-  let downPt = { x: 0, y: 0 };
-  let prevPt = { x: 0, y: 0 };
   let isZooming = false;
+  let introFinished = false;
+  let animFrameId = null;
   let zoomStart = 0;
+  let startZ = 4.6;
+  let targetZ = 1.75;
   let startRotX = 0;
   let startRotY = 0;
   let targetRotX = 0;
   let targetRotY = 0;
   let scanMsgInterval = null;
+
+  function getResponsiveCameraZ() {
+    const w = window.innerWidth || 390;
+    const h = window.innerHeight || 844;
+    const aspect = w / h;
+    if (aspect < 1) {
+      return Math.min(13.2, Math.max(6.2, RADIUS / (0.62 * 0.4142 * aspect)));
+    }
+    return 4.6;
+  }
+
+  function getResponsiveZoomEndZ() {
+    const w = window.innerWidth || 390;
+    const h = window.innerHeight || 844;
+    return w / h < 1 ? 2.35 : 1.7;
+  }
 
   function lonLatToXY(lon, lat) {
     return [
@@ -166,7 +181,9 @@
       0.1,
       1000
     );
-    camera.position.set(0, 0, 4.0);
+    startZ = getResponsiveCameraZ();
+    targetZ = getResponsiveZoomEndZ();
+    camera.position.set(0, 0, startZ);
 
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -193,9 +210,12 @@
           topo,
           topo.objects.countries
         ).features;
-        drawEarthTexture(null);
+        countriesLoaded = true;
+        drawEarthTexture(isZooming ? detectedCoords : null);
       })
-      .catch(() => {});
+      .catch(() => {
+        countriesLoaded = true;
+      });
 
     earthMesh = new THREE.Mesh(
       new THREE.SphereGeometry(RADIUS, 64, 64),
@@ -220,14 +240,14 @@
     );
 
     markerDot = new THREE.Mesh(
-      new THREE.SphereGeometry(0.03, 16, 16),
+      new THREE.SphereGeometry(0.032, 16, 16),
       new THREE.MeshBasicMaterial({ color: 0xffffff })
     );
     markerDot.visible = false;
     earthYawGroup.add(markerDot);
 
     markerRing = new THREE.Mesh(
-      new THREE.RingGeometry(0.044, 0.078, 32),
+      new THREE.RingGeometry(0.046, 0.082, 32),
       new THREE.MeshBasicMaterial({ color: 0x3b82f6, side: THREE.DoubleSide })
     );
     markerRing.visible = false;
@@ -236,13 +256,13 @@
     const starsGeo = new THREE.BufferGeometry();
     const starsArr = new Float32Array(1200 * 3);
     for (let i = 0; i < starsArr.length; i++) {
-      starsArr[i] = (Math.random() - 0.5) * 40;
+      starsArr[i] = (Math.random() - 0.5) * 56;
     }
     starsGeo.setAttribute("position", new THREE.BufferAttribute(starsArr, 3));
     scene.add(
       new THREE.Points(
         starsGeo,
-        new THREE.PointsMaterial({ color: 0x94a3b8, size: 0.04 })
+        new THREE.PointsMaterial({ color: 0x94a3b8, size: 0.045 })
       )
     );
 
@@ -251,58 +271,27 @@
     sun.position.set(5, 4, 6);
     scene.add(sun);
 
-    earthYawGroup.rotation.y = -0.5;
-    earthPitchGroup.rotation.x = 0.25;
-
-    renderer.domElement.addEventListener("pointerdown", (e) => {
-      if (isZooming) return;
-      isDraggingGlobe = true;
-      downPt = { x: e.clientX, y: e.clientY };
-      prevPt = { x: e.clientX, y: e.clientY };
-    });
-
-    window.addEventListener("pointermove", (e) => {
-      if (!isDraggingGlobe || isZooming) return;
-      const dx = e.clientX - prevPt.x;
-      const dy = e.clientY - prevPt.y;
-      earthYawGroup.rotation.y += dx * 0.006;
-      earthPitchGroup.rotation.x = Math.max(
-        -1.3,
-        Math.min(1.3, earthPitchGroup.rotation.x + dy * 0.006)
-      );
-      prevPt = { x: e.clientX, y: e.clientY };
-    });
-
-    window.addEventListener("pointerup", (e) => {
-      if (!isDraggingGlobe) return;
-      isDraggingGlobe = false;
-      const dist = Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y);
-      const isVisible =
-        !globeContainer.classList.contains("hidden") &&
-        !globeContainer.classList.contains("globe-hidden");
-      if (dist < 7 && !isZooming && isVisible) {
-        pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
-        pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
-        raycaster.setFromCamera(pointerNDC, camera);
-        if (raycaster.intersectObject(earthMesh).length > 0) {
-          startZoomToDetectedLocation();
-        }
-      }
-    });
+    earthYawGroup.rotation.y = -0.65;
+    earthPitchGroup.rotation.x = 0.22;
 
     window.addEventListener("resize", () => {
-      if (!renderer || !camera) return;
+      if (!renderer || !camera || introFinished) return;
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
+      if (!isZooming) {
+        startZ = getResponsiveCameraZ();
+        targetZ = getResponsiveZoomEndZ();
+        camera.position.z = startZ;
+      }
     });
 
-    requestAnimationFrame(animateGlobe);
+    animFrameId = requestAnimationFrame(animateGlobe);
   }
 
-  function startZoomToDetectedLocation() {
-    if (!detectedCoords || isZooming) return;
-    globeHint.style.opacity = "0";
+  function startIntroSequence() {
+    if (!detectedCoords || isZooming || introFinished) return;
+
     let msgIdx = 0;
     searchToastText.textContent = MEME_SCAN_TEXTS[0];
     searchToast.classList.add("visible");
@@ -311,29 +300,45 @@
     scanMsgInterval = setInterval(() => {
       msgIdx = (msgIdx + 1) % MEME_SCAN_TEXTS.length;
       searchToastText.textContent = MEME_SCAN_TEXTS[msgIdx];
-    }, 560);
+    }, 620);
 
-    const { lat, lng } = detectedCoords;
-    drawEarthTexture({ lat, lng });
-    setGlobeTargetMarker(lat, lng);
+    const launchZoom = () => {
+      if (isZooming || introFinished) return;
+      const { lat, lng } = detectedCoords;
+      drawEarthTexture({ lat, lng });
+      setGlobeTargetMarker(lat, lng);
 
-    earthYawGroup.rotation.y = earthYawGroup.rotation.y % (Math.PI * 2);
-    startRotY = earthYawGroup.rotation.y;
-    startRotX = earthPitchGroup.rotation.x;
+      startZ = camera.position.z;
+      targetZ = getResponsiveZoomEndZ();
+      earthYawGroup.rotation.y = earthYawGroup.rotation.y % (Math.PI * 2);
+      startRotY = earthYawGroup.rotation.y;
+      startRotX = earthPitchGroup.rotation.x;
 
-    targetRotY = -(lng + 90) * (Math.PI / 180);
-    targetRotX = lat * (Math.PI / 180);
-    let diffY = targetRotY - startRotY;
-    while (diffY > Math.PI) diffY -= Math.PI * 2;
-    while (diffY < -Math.PI) diffY += Math.PI * 2;
-    targetRotY = startRotY + diffY;
+      targetRotY = -(lng + 90) * (Math.PI / 180);
+      targetRotX = lat * (Math.PI / 180);
+      let diffY = targetRotY - startRotY;
+      while (diffY > Math.PI) diffY -= Math.PI * 2;
+      while (diffY < -Math.PI) diffY += Math.PI * 2;
+      targetRotY = startRotY + diffY;
 
-    isZooming = true;
-    zoomStart = performance.now();
+      isZooming = true;
+      zoomStart = performance.now();
+    };
+
+    const waitStart = performance.now();
+    function waitAndGo() {
+      if (countriesLoaded || performance.now() - waitStart > 1100) {
+        setTimeout(launchZoom, 450);
+      } else {
+        setTimeout(waitAndGo, 100);
+      }
+    }
+    waitAndGo();
   }
 
   function animateGlobe(now) {
-    requestAnimationFrame(animateGlobe);
+    if (introFinished) return;
+    animFrameId = requestAnimationFrame(animateGlobe);
     if (!renderer) return;
 
     if (markerRing && markerRing.visible) {
@@ -341,26 +346,22 @@
       markerRing.scale.set(s, s, 1);
     }
 
-    const isVisible =
-      !globeContainer.classList.contains("hidden") &&
-      !globeContainer.classList.contains("globe-hidden");
-
-    if (!isZooming && !isDraggingGlobe && isVisible) {
-      earthYawGroup.rotation.y += 0.0024;
-    }
-
-    if (isZooming) {
+    if (!isZooming) {
+      earthYawGroup.rotation.y += 0.0065;
+    } else {
       const p = Math.min(1, (now - zoomStart) / 2200);
       const e = easeInOutCubic(p);
       earthYawGroup.rotation.y = startRotY + (targetRotY - startRotY) * e;
       earthPitchGroup.rotation.x = startRotX + (targetRotX - startRotX) * e;
-      camera.position.z = 4.0 - 2.45 * e;
+      camera.position.z = startZ - (startZ - targetZ) * e;
 
       if (p >= 1) {
         isZooming = false;
+        introFinished = true;
         clearInterval(scanMsgInterval);
         searchToast.classList.remove("visible");
         globeContainer.classList.add("globe-hidden");
+        if (animFrameId) cancelAnimationFrame(animFrameId);
         window.dispatchEvent(
           new CustomEvent("jc:globe-complete", { detail: detectedCoords })
         );
@@ -400,6 +401,8 @@
         window.dispatchEvent(
           new CustomEvent("jc:location-ready", { detail: detectedCoords })
         );
+
+        startIntroSequence();
       },
       () => {
         showDeniedGate();
@@ -412,29 +415,10 @@
     );
   }
 
-  function reopenGlobe() {
-    if (!detectedCoords) {
-      locGate.classList.remove("gate-done");
-      requestInitialLocation();
-      return;
-    }
-    initThreeGlobe();
-    camera.position.z = 4.0;
-    earthPitchGroup.rotation.x = 0.25;
-    earthYawGroup.rotation.y = -0.5;
-    markerDot.visible = false;
-    markerRing.visible = false;
-    globeHint.style.opacity = "1";
-    drawEarthTexture(null);
-    globeContainer.classList.remove("hidden");
-    globeContainer.classList.remove("globe-hidden");
-  }
-
   locRetryBtn.addEventListener("click", requestInitialLocation);
 
   window.JCGlobe = {
     requestInitialLocation,
-    reopenGlobe,
     getCoords: () => detectedCoords
   };
 

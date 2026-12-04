@@ -25,6 +25,11 @@
     ["#500724", "#db2777"]
   ];
 
+  const bountyConfirmModal = document.getElementById("bounty-confirm-modal");
+  const bountyConfirmSpotEl = document.getElementById("bounty-confirm-spot");
+  const bountyConfirmCancelBtn = document.getElementById("bounty-confirm-cancel");
+  const bountyConfirmAcceptBtn = document.getElementById("bounty-confirm-accept");
+
   const bountyModal = document.getElementById("bounty-modal");
   const wheelCabinet = document.querySelector(".wheel-cabinet");
   const wheelWrapper = document.getElementById("wheel-click-area");
@@ -38,15 +43,25 @@
   const activeBar = document.getElementById("active-mission-bar");
   const activeCountdown = document.getElementById("active-mission-countdown");
   const activeLabel = document.getElementById("active-mission-label");
+  const openEvidenceBtn = document.getElementById("open-evidence-btn");
+
   const evidenceModal = document.getElementById("evidence-modal");
   const evidenceTimerEl = document.getElementById("evidence-timer");
+  const evidenceEloInfo = document.getElementById("evidence-elo-info");
   const evVideoInput = document.getElementById("ev-video-input");
   const evAudioInput = document.getElementById("ev-audio-input");
   const evPhotoInput = document.getElementById("ev-photo-input");
   const evRecordBtn = document.getElementById("ev-record-audio-btn");
   const evSubmitBtn = document.getElementById("ev-submit-btn");
 
-  let bountySpot = null;
+  const stageTimerIds = [
+    "bounty-poster-timer",
+    "bounty-wheel-timer",
+    "bounty-dock-timer",
+    "bounty-reveal-timer"
+  ];
+
+  let pendingConfirmSpot = null;
   let currentStageId = "bstage-poster";
   let wheelAngle = 0;
   let isWheelSpinning = false;
@@ -58,18 +73,24 @@
   let recChunks = [];
   let isRecording = false;
   let timerInterval = null;
+  let penaltyInFlight = false;
+
+  function randInt(min, max) {
+    return min + Math.floor(Math.random() * (max - min + 1));
+  }
 
   function buildLedRing() {
     if (!wheelLedRing || wheelLedRing.children.length > 0) return;
     const count = 24;
-    const radius = 143;
+    const radiusPct = 48.2;
     for (let i = 0; i < count; i++) {
       const angle = (i / count) * Math.PI * 2;
-      const x = Math.cos(angle) * radius;
-      const y = Math.sin(angle) * radius;
+      const xPct = 50 + Math.cos(angle) * radiusPct;
+      const yPct = 50 + Math.sin(angle) * radiusPct;
       const dot = document.createElement("div");
       dot.className = "wheel-led";
-      dot.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      dot.style.left = `${xPct.toFixed(2)}%`;
+      dot.style.top = `${yPct.toFixed(2)}%`;
       dot.style.animationDelay = `${(i * 0.08).toFixed(2)}s`;
       wheelLedRing.appendChild(dot);
     }
@@ -95,6 +116,15 @@
     } catch {}
   }
 
+  function showStageImmediate(stageId) {
+    document.querySelectorAll(".bounty-stage").forEach((el) => {
+      el.classList.remove("active", "stage-enter", "stage-exit");
+    });
+    const target = document.getElementById(stageId);
+    if (target) target.classList.add("active");
+    currentStageId = stageId;
+  }
+
   function transitionStage(nextStageId) {
     const prevEl = document.getElementById(currentStageId);
     const nextEl = document.getElementById(nextStageId);
@@ -109,11 +139,8 @@
         currentStageId = nextStageId;
       }, 310);
     } else {
-      document.querySelectorAll(".bounty-stage").forEach((el) => {
-        el.classList.remove("active", "stage-enter", "stage-exit");
-      });
-      nextEl.classList.add("active", "stage-enter");
-      currentStageId = nextStageId;
+      showStageImmediate(nextStageId);
+      nextEl.classList.add("stage-enter");
     }
   }
 
@@ -121,7 +148,7 @@
     const size = 600;
     const cx = size / 2;
     const cy = size / 2;
-    const r = 278;
+    const r = 286;
     const n = MISSION_TASKS.length;
     const slice = (Math.PI * 2) / n;
 
@@ -154,14 +181,14 @@
       wheelCtx.rotate(midA);
       wheelCtx.textAlign = "right";
       wheelCtx.fillStyle = "#ffffff";
-      wheelCtx.shadowColor = "rgba(0, 0, 0, 0.7)";
+      wheelCtx.shadowColor = "rgba(0, 0, 0, 0.72)";
       wheelCtx.shadowBlur = 8;
       wheelCtx.font = "700 40px 'Space Grotesk', sans-serif";
-      wheelCtx.fillText(String(i + 1), r - 38, 14);
+      wheelCtx.fillText(String(i + 1), r - 40, 14);
       wheelCtx.restore();
 
-      const pegX = cx + Math.cos(startA) * (r - 10);
-      const pegY = cy + Math.sin(startA) * (r - 10);
+      const pegX = cx + Math.cos(startA) * (r - 11);
+      const pegY = cy + Math.sin(startA) * (r - 11);
       wheelCtx.beginPath();
       wheelCtx.arc(pegX, pegY, 6, 0, Math.PI * 2);
       wheelCtx.fillStyle = "#fde047";
@@ -171,9 +198,9 @@
       wheelCtx.stroke();
     }
 
-    const innerRim = wheelCtx.createRadialGradient(cx, cy, r - 14, cx, cy, r);
+    const innerRim = wheelCtx.createRadialGradient(cx, cy, r - 16, cx, cy, r);
     innerRim.addColorStop(0, "rgba(0,0,0,0)");
-    innerRim.addColorStop(1, "rgba(0,0,0,0.45)");
+    innerRim.addColorStop(1, "rgba(0,0,0,0.48)");
     wheelCtx.beginPath();
     wheelCtx.arc(cx, cy, r, 0, Math.PI * 2);
     wheelCtx.fillStyle = innerRim;
@@ -186,44 +213,125 @@
     wheelPointer.classList.add("tick");
   }
 
+  function populatePosterAndReveal(mission) {
+    const app = window.JCApp;
+    document.getElementById("wanted-photo-img").src = app.mediaToUrl(
+      mission.spotPhoto || app.makeMockPhoto("CEL", "#f59e0b")
+    );
+    document.getElementById("wanted-location-name").textContent = mission.spotCity;
+    document.getElementById("wanted-desc-text").textContent = mission.spotDesc || "";
+    document.getElementById("wanted-reward-elo").textContent = `NAGRODA: +${mission.rewardElo} ELO`;
+    document.getElementById("wanted-penalty-elo").textContent = `KARA: -${mission.penaltyElo} ELO`;
+
+    if (mission.taskNumber) {
+      document.getElementById("reveal-task-num").textContent = `ZADANIE #${mission.taskNumber}`;
+      document.getElementById("reveal-spot-name").textContent = mission.spotCity;
+      document.getElementById("reveal-task-text").textContent = mission.taskText;
+      document.getElementById("reveal-reward-elo").textContent = `+${mission.rewardElo} ELO`;
+      document.getElementById("reveal-penalty-elo").textContent = `-${mission.penaltyElo} ELO`;
+    }
+  }
+
+  function resumeMissionModal(mission) {
+    populatePosterAndReveal(mission);
+    buildLedRing();
+    drawWheel(wheelAngle);
+
+    if (mission.stage === "poster") {
+      const poster = document.querySelector(".wanted-poster");
+      poster.style.animation = "none";
+      void poster.offsetWidth;
+      poster.style.animation = "";
+      showStageImmediate("bstage-poster");
+      bountyModal.classList.add("open");
+      return;
+    }
+
+    if (mission.stage === "wheel") {
+      isWheelSpinning = false;
+      wheelSpinBtn.disabled = false;
+      wheelWrapper.classList.remove("winner-flash");
+      wheelCabinet.classList.remove("spinning");
+      wheelStatusText.textContent = "Kliknij w koło, aby wylosować numer zadania";
+      showStageImmediate("bstage-wheel");
+      bountyModal.classList.add("open");
+      return;
+    }
+
+    if (mission.stage === "reveal") {
+      showStageImmediate("bstage-reveal");
+      bountyModal.classList.add("open");
+      return;
+    }
+
+    openEvidenceModal();
+  }
+
   function openBountyFlow(spotId) {
     const app = window.JCApp;
     if (!app || !app.requireLogin("przyjąć zlecenie")) return;
 
     const existing = app.getActiveMission();
     if (existing && existing.expiresAt > Date.now()) {
-      app.showToast("Masz już aktywne zlecenie — dokończ je przed upływem czasu");
-      openEvidenceModal();
+      app.showToast("Masz już aktywne zlecenie — zegar wciąż tyka");
+      resumeMissionModal(existing);
       return;
     }
 
     const spot = app.getSpots().find((s) => s.id === spotId);
     if (!spot) return;
 
-    bountySpot = spot;
-    document.getElementById("wanted-photo-img").src = app.mediaToUrl(
-      (spot.photos && spot.photos[0]) || app.makeMockPhoto("CEL", "#f59e0b")
-    );
-    document.getElementById("wanted-location-name").textContent = spot.city;
-    document.getElementById("wanted-desc-text").textContent = spot.desc;
-
-    const poster = document.querySelector(".wanted-poster");
-    poster.style.animation = "none";
-    void poster.offsetWidth;
-    poster.style.animation = "";
-
-    document.querySelectorAll(".bounty-stage").forEach((el) => {
-      el.classList.remove("active", "stage-enter", "stage-exit");
-    });
-    document.getElementById("bstage-poster").classList.add("active");
-    currentStageId = "bstage-poster";
-
-    buildLedRing();
-    drawWheel(wheelAngle);
-    bountyModal.classList.add("open");
+    pendingConfirmSpot = spot;
+    bountyConfirmSpotEl.textContent = spot.city;
+    bountyConfirmModal.classList.add("open");
   }
 
-  document.getElementById("bounty-goto-wheel").addEventListener("click", () => {
+  bountyConfirmCancelBtn.addEventListener("click", () => {
+    pendingConfirmSpot = null;
+    bountyConfirmModal.classList.remove("open");
+  });
+
+  bountyConfirmAcceptBtn.addEventListener("click", async () => {
+    const app = window.JCApp;
+    if (!app || !pendingConfirmSpot) return;
+    const user = app.getCurrentUser();
+    if (!user) return;
+
+    const rewardElo = randInt(100, 180);
+    const penaltyElo = randInt(120, 200);
+    const spot = pendingConfirmSpot;
+    pendingConfirmSpot = null;
+
+    const mission = {
+      spotId: spot.id,
+      spotCity: spot.city,
+      spotDesc: spot.desc || "",
+      spotPhoto: (spot.photos && spot.photos[0]) || app.makeMockPhoto("CEL", "#f59e0b"),
+      authorUsername: user.username,
+      rewardElo,
+      penaltyElo,
+      taskNumber: null,
+      taskText: null,
+      stage: "poster",
+      startedAt: Date.now(),
+      expiresAt: Date.now() + 20 * 60 * 1000
+    };
+
+    await app.setActiveMission(mission);
+    bountyConfirmModal.classList.remove("open");
+    updateActiveMissionBar();
+    resumeMissionModal(mission);
+    app.showToast(`Kontrakt aktywny (+${rewardElo} / -${penaltyElo} ELO). Czas ruszył!`);
+  });
+
+  document.getElementById("bounty-goto-wheel").addEventListener("click", async () => {
+    const app = window.JCApp;
+    const mission = app && app.getActiveMission();
+    if (!mission) return;
+
+    mission.stage = "wheel";
+    await app.setActiveMission(mission);
+
     isWheelSpinning = false;
     wheelSpinBtn.disabled = false;
     wheelWrapper.classList.remove("winner-flash");
@@ -233,8 +341,11 @@
     transitionStage("bstage-wheel");
   });
 
-  function spinWheel() {
-    if (isWheelSpinning) return;
+  async function spinWheel() {
+    const app = window.JCApp;
+    const mission = app && app.getActiveMission();
+    if (isWheelSpinning || !mission) return;
+
     isWheelSpinning = true;
     wheelSpinBtn.disabled = true;
     wheelCabinet.classList.add("spinning");
@@ -243,6 +354,12 @@
     const n = MISSION_TASKS.length;
     const slice = (Math.PI * 2) / n;
     drawnTaskIndex = Math.floor(Math.random() * n);
+
+    mission.taskNumber = drawnTaskIndex + 1;
+    mission.taskText = MISSION_TASKS[drawnTaskIndex];
+    mission.stage = "reveal";
+    await app.setActiveMission(mission);
+    populatePosterAndReveal(mission);
 
     const startAngle = wheelAngle;
     const desiredMod =
@@ -256,7 +373,7 @@
     const jitter = (Math.random() - 0.5) * slice * 0.42;
     const totalSpin = Math.PI * 2 * 6 + delta + jitter;
 
-    const duration = 4200;
+    const duration = 4000;
     const startTime = performance.now();
     let lastSliceTick = Math.floor((startAngle + Math.PI * 0.5) / slice);
 
@@ -280,7 +397,7 @@
         wheelCabinet.classList.remove("spinning");
         wheelWrapper.classList.add("winner-flash");
         wheelStatusText.textContent = `Wylosowano numer #${drawnTaskIndex + 1}`;
-        setTimeout(() => runDockScrollAnimation(drawnTaskIndex), 900);
+        setTimeout(() => runDockScrollAnimation(drawnTaskIndex), 850);
       }
     }
     requestAnimationFrame(tick);
@@ -321,7 +438,7 @@
       const pitch = 70;
       const targetOffset = targetGlobalIdx * pitch;
       const startTime = performance.now();
-      const duration = 2700;
+      const duration = 2600;
 
       function animateDock(now) {
         const p = Math.min(1, (now - startTime) / duration);
@@ -347,40 +464,23 @@
           domItems[targetGlobalIdx].classList.add("selected");
           viewport.classList.add("settled");
           playTickSound();
-          setTimeout(() => showMissionRevealStage(winnerIdx), 1150);
+          setTimeout(() => transitionStage("bstage-reveal"), 1100);
         }
       }
       requestAnimationFrame(animateDock);
     }, 360);
   }
 
-  function showMissionRevealStage(winnerIdx) {
-    document.getElementById("reveal-task-num").textContent = `ZADANIE #${winnerIdx + 1}`;
-    document.getElementById("reveal-spot-name").textContent = bountySpot ? bountySpot.city : "";
-    document.getElementById("reveal-task-text").textContent = MISSION_TASKS[winnerIdx];
-    transitionStage("bstage-reveal");
-  }
-
   document.getElementById("bounty-accept-start").addEventListener("click", async () => {
     const app = window.JCApp;
-    if (!app || !bountySpot) return;
-    const user = app.getCurrentUser();
-    if (!user) return;
+    const mission = app && app.getActiveMission();
+    if (!mission) return;
 
-    const mission = {
-      spotId: bountySpot.id,
-      spotCity: bountySpot.city,
-      authorUsername: user.username,
-      taskNumber: drawnTaskIndex + 1,
-      taskText: MISSION_TASKS[drawnTaskIndex],
-      startedAt: Date.now(),
-      expiresAt: Date.now() + 20 * 60 * 1000
-    };
-
+    mission.stage = "active";
     await app.setActiveMission(mission);
     bountyModal.classList.remove("open");
     updateActiveMissionBar();
-    app.showToast("Zlecenie aktywne! Masz 20 minut na wysłanie dowodu");
+    app.showToast("Powodzenia! Wyślij dowód zanim zegar dobije do zera");
   });
 
   function formatClock(ms) {
@@ -401,19 +501,35 @@
 
     const left = mission.expiresAt - Date.now();
     if (left <= 0) {
+      if (penaltyInFlight) return;
+      penaltyInFlight = true;
       const targetUser = mission.authorUsername;
+      const penaltyAmount = mission.penaltyElo || 150;
       await app.setActiveMission(null);
       evidenceDraft = { video: null, audio: null, photo: null };
       activeBar.classList.remove("visible");
+      bountyModal.classList.remove("open");
       evidenceModal.classList.remove("open");
-      await app.applyMissionPenalty(targetUser);
+      await app.applyMissionPenalty(targetUser, penaltyAmount);
+      penaltyInFlight = false;
       return;
     }
 
     const clockStr = formatClock(left);
     activeCountdown.textContent = clockStr;
     evidenceTimerEl.textContent = clockStr;
-    activeLabel.textContent = `Zadanie #${mission.taskNumber}`;
+    stageTimerIds.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = clockStr;
+    });
+
+    if (mission.stage === "active") {
+      activeLabel.textContent = `Zadanie #${mission.taskNumber}`;
+      openEvidenceBtn.textContent = "Dowód";
+    } else {
+      activeLabel.textContent = "Dokończ losowanie";
+      openEvidenceBtn.textContent = "Wróć";
+    }
     activeBar.classList.add("visible");
   }
 
@@ -422,13 +538,18 @@
     if (!app) return;
     const mission = app.getActiveMission();
     if (!mission) return;
+    if (mission.stage !== "active") {
+      resumeMissionModal(mission);
+      return;
+    }
     document.getElementById("evidence-task-text").innerHTML =
       `<div style="font-size:0.7rem;font-weight:700;color:#60a5fa;text-transform:uppercase;margin-bottom:4px;">${mission.spotCity} — Zadanie #${mission.taskNumber}</div>${mission.taskText}`;
+    evidenceEloInfo.textContent = `Nagroda po zaliczeniu: +${mission.rewardElo} ELO. Kara za brak dowodu w czasie: -${mission.penaltyElo} ELO.`;
     renderEvidencePreview();
     evidenceModal.classList.add("open");
   }
 
-  document.getElementById("open-evidence-btn").addEventListener("click", openEvidenceModal);
+  openEvidenceBtn.addEventListener("click", openEvidenceModal);
   document.getElementById("ev-close-btn").addEventListener("click", () => {
     evidenceModal.classList.remove("open");
   });
@@ -531,6 +652,7 @@
       spotCity: mission.spotCity,
       taskNumber: mission.taskNumber,
       taskText: mission.taskText,
+      rewardElo: mission.rewardElo,
       video: evidenceDraft.video,
       audio: evidenceDraft.audio,
       photo: evidenceDraft.photo,
@@ -547,7 +669,7 @@
     updateActiveMissionBar();
     app.renderAllUI();
     app.switchTab("screen-challenges");
-    app.showToast("Dowód wysłany anonimowo do zakładki Wyzwania");
+    app.showToast(`Dowód wysłany anonimowo (+${mission.rewardElo} ELO po zaliczeniu)`);
   });
 
   function init() {
