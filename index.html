@@ -77,10 +77,6 @@
           <div class="home-banner-content">
             <div class="home-banner-title">Jehowa Spotting</div>
             <div class="home-banner-sub">Znajdź nas wszystkich</div>
-            <div class="home-actions-row">
-              <button class="btn btn-primary btn-sm" id="home-start-report-btn">Zgłoś punkt</button>
-              <button class="btn btn-ghost btn-sm" id="home-goto-map-btn">Otwórz mapę</button>
-            </div>
           </div>
         </div>
 
@@ -152,7 +148,6 @@
         <div class="picking-sub" id="picking-coords-text">--</div>
         <div class="picking-actions">
           <button type="button" class="btn btn-ghost btn-sm" id="cancel-pick-btn">Anuluj</button>
-          <button type="button" class="btn btn-ghost btn-sm btn-test-inline" id="picking-sim-btn" style="display:none;">Podejdź (PC)</button>
           <button type="button" class="btn btn-green btn-sm" id="confirm-pin-btn" disabled>Zatwierdź pinezkę</button>
         </div>
       </div>
@@ -441,6 +436,66 @@
     </nav>
   </div>
 
+  <div class="modal-backdrop" id="public-profile-modal">
+    <div class="modal-card">
+      <div class="modal-head-row">
+        <h2 class="modal-title">Profil gracza</h2>
+        <button type="button" class="btn btn-ghost btn-xs" id="pp-close-btn">Zamknij</button>
+      </div>
+
+      <div class="profile-top">
+        <div class="avatar-wrap avatar-static">
+          <span id="pp-avatar-letter">?</span>
+          <img id="pp-avatar-img" style="display:none;" alt="Avatar" />
+        </div>
+        <div class="profile-identity">
+          <div class="profile-name-row">
+            <div class="profile-username" id="pp-username">Gracz</div>
+            <span class="tag tag-blue" id="pp-role-tag">ŁOWCA</span>
+          </div>
+          <div class="profile-city-line" id="pp-city-wrap">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 21s6-5.2 6-11a6 6 0 1 0-12 0c0 5.8 6 11 6 11z"></path>
+              <circle cx="12" cy="10" r="2.2"></circle>
+            </svg>
+            <span id="pp-city">Polska</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="rank-showcase">
+        <div class="rank-header-row">
+          <div class="rank-badge-wrap" id="pp-rank-badge"></div>
+          <span class="rank-progress-text" id="pp-rank-progress-text">0 ELO</span>
+        </div>
+        <div class="rank-bar-bg">
+          <div class="rank-bar-fill" id="pp-rank-bar"></div>
+        </div>
+      </div>
+
+      <div class="bio-box" id="pp-bio">Brak bio.</div>
+
+      <div class="stats-grid-4">
+        <div class="stat-box">
+          <div class="stat-val" id="pp-elo">0</div>
+          <div class="stat-label">ELO</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="pp-reports">0</div>
+          <div class="stat-label">Zgłoszone</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="pp-missions">0</div>
+          <div class="stat-label">Zadania</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="pp-confirms">0</div>
+          <div class="stat-label">Potwierdzenia</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="modal-backdrop" id="edit-profile-modal">
     <div class="modal-card">
       <div class="modal-head-row">
@@ -488,51 +543,181 @@
   </div>
 
   <div class="modal-backdrop" id="settings-modal">
-    <div class="modal-card">
+    <div class="modal-card modal-settings">
       <div class="modal-head-row">
-        <h2 class="modal-title">Ustawienia konta</h2>
+        <h2 class="modal-title">Ustawienia</h2>
         <button type="button" class="btn btn-ghost btn-xs" id="close-settings-btn">Zamknij</button>
       </div>
 
-      <div class="settings-section">
-        <h3 class="settings-heading">Zmiana adresu e-mail</h3>
-        <div class="selected-city-pill" id="settings-current-email">Aktualny: --</div>
-        <form id="settings-email-form">
-          <div class="field">
-            <label>Nowy adres e-mail</label>
-            <input type="email" id="settings-new-email" placeholder="nowy@email.pl" required />
-          </div>
-          <div class="field">
-            <label>Potwierdź obecnym hasłem</label>
-            <input type="password" id="settings-email-pw" placeholder="Obecne hasło" required />
-          </div>
-          <div class="field-hint" id="settings-email-error"></div>
-          <button type="submit" class="btn btn-primary btn-sm btn-full">Zapisz nowy e-mail</button>
-        </form>
+      <div class="settings-tabs">
+        <button type="button" class="settings-tab-btn active" data-stab="stab-account">Konto</button>
+        <button type="button" class="settings-tab-btn" data-stab="stab-map">Mapa</button>
+        <button type="button" class="settings-tab-btn" data-stab="stab-fx">Dźwięk i UI</button>
+        <button type="button" class="settings-tab-btn" data-stab="stab-privacy">Prywatność</button>
       </div>
 
-      <div class="settings-section" style="margin-top:16px;">
-        <h3 class="settings-heading">Zmiana hasła</h3>
-        <form id="settings-pw-form">
-          <div class="field">
-            <label>Obecne hasło</label>
-            <input type="password" id="settings-old-pw" placeholder="Obecne hasło" required />
-          </div>
-          <div class="field">
-            <label>Nowe hasło (min. 6 znaków)</label>
-            <input type="password" id="settings-new-pw" placeholder="Nowe hasło" required />
-            <div class="pw-meter">
-              <div class="pw-meter-fill" id="settings-pw-bar"></div>
+      <div class="settings-pane active" id="stab-account">
+        <div class="settings-section">
+          <h3 class="settings-heading">Zmiana adresu e-mail</h3>
+          <div class="selected-city-pill" id="settings-current-email">Aktualny: --</div>
+          <form id="settings-email-form">
+            <div class="field">
+              <label>Nowy adres e-mail</label>
+              <input type="email" id="settings-new-email" placeholder="nowy@email.pl" required />
             </div>
-            <div class="pw-label" id="settings-pw-label">Siła hasła: brak</div>
+            <div class="field">
+              <label>Potwierdź obecnym hasłem</label>
+              <input type="password" id="settings-email-pw" placeholder="Obecne hasło" required />
+            </div>
+            <div class="field-hint" id="settings-email-error"></div>
+            <button type="submit" class="btn btn-primary btn-sm btn-full">Zapisz e-mail</button>
+          </form>
+        </div>
+
+        <div class="settings-section" style="margin-top:14px;">
+          <h3 class="settings-heading">Zmiana hasła</h3>
+          <form id="settings-pw-form">
+            <div class="field">
+              <label>Obecne hasło</label>
+              <input type="password" id="settings-old-pw" placeholder="Obecne hasło" required />
+            </div>
+            <div class="field">
+              <label>Nowe hasło (min. 6 znaków)</label>
+              <input type="password" id="settings-new-pw" placeholder="Nowe hasło" required />
+              <div class="pw-meter">
+                <div class="pw-meter-fill" id="settings-pw-bar"></div>
+              </div>
+              <div class="pw-label" id="settings-pw-label">Siła hasła: brak</div>
+            </div>
+            <div class="field">
+              <label>Powtórz nowe hasło</label>
+              <input type="password" id="settings-new-pw-confirm" placeholder="Powtórz nowe hasło" required />
+            </div>
+            <div class="field-hint" id="settings-pw-error"></div>
+            <button type="submit" class="btn btn-primary btn-sm btn-full">Zmień hasło</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="settings-pane" id="stab-map">
+        <div class="settings-section">
+          <h3 class="settings-heading">Styl mapy</h3>
+          <div class="style-selector-grid">
+            <button type="button" class="style-opt-btn" data-mapstyle="dark">Ciemna OLED</button>
+            <button type="button" class="style-opt-btn" data-mapstyle="classic">Klasyczna</button>
+            <button type="button" class="style-opt-btn" data-mapstyle="satellite">Satelita</button>
           </div>
-          <div class="field">
-            <label>Powtórz nowe hasło</label>
-            <input type="password" id="settings-new-pw-confirm" placeholder="Powtórz nowe hasło" required />
+        </div>
+
+        <div class="settings-section" style="margin-top:14px;">
+          <h3 class="settings-heading">Opcje nawigacji i GPS</h3>
+          <div class="setting-row">
+            <div class="setting-row-info">
+              <strong>Okrąg zasięgu 200 m</strong>
+              <span>Wyświetlaj niebieski promień wokół swojej pozycji</span>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="set-show-radius" />
+              <span class="toggle-slider"></span>
+            </label>
           </div>
-          <div class="field-hint" id="settings-pw-error"></div>
-          <button type="submit" class="btn btn-primary btn-sm btn-full">Zmień hasło</button>
-        </form>
+
+          <div class="setting-row">
+            <div class="setting-row-info">
+              <strong>Auto-śledzenie GPS</strong>
+              <span>Aktualizuj pozycję automatycznie podczas ruchu</span>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="set-live-gps" />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-row-info">
+              <strong>Domyślne sortowanie listy</strong>
+              <span>Najnowsze zamiast najbliższych przy starcie</span>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="set-sort-newest" />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-pane" id="stab-fx">
+        <div class="settings-section">
+          <h3 class="settings-heading">Audio i interfejs</h3>
+          <div class="setting-row">
+            <div class="setting-row-info">
+              <strong>Efekty dźwiękowe</strong>
+              <span>Dźwięki koła fortuny i losowania zadania</span>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="set-sound-fx" />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-row-info">
+              <strong>Wibracje haptyczne</strong>
+              <span>Delikatna wibracja przy kliknięciach na telefonie</span>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="set-haptics" />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-row-info">
+              <strong>Tryb oszczędzania animacji</strong>
+              <span>Ogranicza przejścia i efekty wizualne</span>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="set-reduced-motion" />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-pane" id="stab-privacy">
+        <div class="settings-section">
+          <h3 class="settings-heading">Widoczność profilu</h3>
+          <div class="setting-row">
+            <div class="setting-row-info">
+              <strong>Pokazuj miasto na profilu</strong>
+              <span>Inni gracze widzą Twoją lokalizację główną</span>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="set-show-city" />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-row-info">
+              <strong>Widoczność w rankingu</strong>
+              <span>Wyświetlaj moje konto w publicznej tabeli ELO</span>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="set-show-ranking" />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="settings-section" style="margin-top:14px;">
+          <h3 class="settings-heading">Dane lokalne</h3>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <button type="button" class="btn btn-ghost btn-sm btn-full" id="set-clear-cache-btn">Odśwież pamięć podręczną PWA</button>
+            <button type="button" class="btn btn-ghost btn-sm btn-full" data-open-modal="privacy-modal">Polityka prywatności</button>
+            <button type="button" class="btn btn-ghost btn-sm btn-full" data-open-modal="help-modal">Pomoc i instrukcje</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -573,7 +758,7 @@
       <div class="sd-actions-bar">
         <button type="button" class="btn btn-ghost btn-sm" id="sd-nav-btn">Nawiguj</button>
         <button type="button" class="btn btn-green btn-sm" id="sd-confirm-btn">Potwierdź</button>
-        <button type="button" class="btn btn-amber btn-sm" id="sd-bounty-btn">Przyjmij zlecenie</button>
+        <button type="button" class="btn btn-amber btn-sm" id="sd-bounty-btn">Zlecenie</button>
       </div>
     </div>
   </div>
@@ -588,7 +773,7 @@
       <div class="doc-sections">
         <div class="doc-block">
           <h3>1. Zgłaszanie nowych punktów</h3>
-          <p>Kliknij „Zgłoś punkt”, ustaw pinezkę na mapie w promieniu maksymalnie 200 metrów od swojej pozycji GPS i zatwierdź ją. Następnie wpisz miejsce, opis i dodaj minimum 2 zdjęcia. Po zaakceptowaniu przez administrację punkt pojawia się na mapie, a autor otrzymuje +100 ELO.</p>
+          <p>Kliknij „Zgłoś punkt” na mapie lub liście, ustaw pinezkę w promieniu maksymalnie 200 metrów od swojej pozycji GPS i zatwierdź ją. Następnie wpisz miejsce, opis i dodaj minimum 2 zdjęcia. Po zaakceptowaniu przez administrację punkt pojawia się na mapie, a autor otrzymuje +100 ELO.</p>
         </div>
 
         <div class="doc-block">
@@ -619,8 +804,8 @@
         </div>
 
         <div class="doc-block">
-          <h3>6. Konto, profil i instalacja (PWA)</h3>
-          <p>W oknie „Edytuj profil” możesz ustawić avatar z kadrowaniem, bio, główną miejscowość oraz zmienić nick (raz na 14 dni, bez spacji). Zmiana e-maila i hasła znajduje się w oknie „Ustawienia”. Aplikację można zainstalować na ekranie głównym telefonu jako PWA.</p>
+          <h3>6. Konto, profil i ustawienia</h3>
+          <p>W oknie „Edytuj profil” możesz ustawić avatar z kadrowaniem, bio, główną miejscowość oraz zmienić nick (raz na 14 dni, bez spacji). Zmiana e-maila, hasła, stylu mapy, dźwięków i prywatności znajduje się w oknie „Ustawienia”.</p>
         </div>
       </div>
     </div>
@@ -759,10 +944,6 @@
 
       <div id="confirm-dist-box" class="distance-alert"></div>
 
-      <button type="button" class="btn btn-ghost btn-full btn-test" id="confirm-sim-btn">
-        Podejdź (test PC)
-      </button>
-
       <div class="confirm-check-wrap">
         <button type="button" class="confirm-circle-btn" id="confirm-circle-btn" aria-label="Potwierdź">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
@@ -794,9 +975,6 @@
       <p class="modal-sub" id="bounty-confirm-spot"></p>
 
       <div id="bounty-dist-box" class="distance-alert"></div>
-      <button type="button" class="btn btn-ghost btn-full btn-test" id="bounty-sim-btn">
-        Podejdź na 50 m (test PC)
-      </button>
 
       <div class="distance-alert bad">
         <strong>Start 20:00 — brak odwrotu</strong><br />

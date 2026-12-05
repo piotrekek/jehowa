@@ -1,8 +1,20 @@
 (function () {
-  const DB_NAME = "JehovaCatchingDB_v8";
+  const DB_NAME = "JehovaCatchingDB_v9";
   const DB_STORE = "kv";
   const NICK_COOLDOWN_MS = 14 * 24 * 60 * 60 * 1000;
   const ADMIN_PW = "jebacpierwszakow";
+
+  const DEFAULT_SETTINGS = {
+    mapStyle: "dark",
+    showRadius: true,
+    liveGps: true,
+    defaultSortNewest: false,
+    soundFx: true,
+    haptics: true,
+    reducedMotion: false,
+    showCity: true,
+    showInRanking: true
+  };
 
   const LOCAL_CITIES = [
     { name: "Poznań", region: "Wielkopolskie" },
@@ -87,6 +99,10 @@
       .trim()
       .toLowerCase()
       .replace(/[.#$\[\]\/]/g, "_");
+  }
+
+  function escapeAttr(str) {
+    return String(str || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
   }
 
   function fbEnabled() {
@@ -220,7 +236,9 @@
       bio: "Administrator systemu.",
       avatar: "",
       homeCity: "Poznań",
-      lastNickChangeAt: 0
+      lastNickChangeAt: 0,
+      showCity: true,
+      showInRanking: true
     },
     krkradar: {
       username: "KrkRadar",
@@ -234,7 +252,9 @@
       bio: "Kraków Główny.",
       avatar: "",
       homeCity: "Kraków",
-      lastNickChangeAt: 0
+      lastNickChangeAt: 0,
+      showCity: true,
+      showInRanking: true
     },
     wawapatrol: {
       username: "WawaPatrol",
@@ -248,7 +268,9 @@
       bio: "Metro Centrum.",
       avatar: "",
       homeCity: "Warszawa",
-      lastNickChangeAt: 0
+      lastNickChangeAt: 0,
+      showCity: true,
+      showInRanking: true
     },
     mati_pzn: {
       username: "Mati_PZN",
@@ -262,7 +284,9 @@
       bio: "Centrum Poznania.",
       avatar: "",
       homeCity: "Poznań",
-      lastNickChangeAt: 0
+      lastNickChangeAt: 0,
+      showCity: true,
+      showInRanking: true
     },
     wrospot: {
       username: "WroSpot",
@@ -276,7 +300,9 @@
       bio: "Rynek i okolice.",
       avatar: "",
       homeCity: "Wrocław",
-      lastNickChangeAt: 0
+      lastNickChangeAt: 0,
+      showCity: true,
+      showInRanking: true
     }
   };
 
@@ -469,13 +495,26 @@
   let spots = DEFAULT_SPOTS;
   let challenges = DEFAULT_CHALLENGES;
   let activeMission = null;
+  let appSettings = { ...DEFAULT_SETTINGS };
   let unsubMission = null;
+  let gpsWatchId = null;
   let userLocation = { lat: 52.4082, lng: 16.9335 };
   let localSpotAdded = false;
 
   let homeVisibleLimit = 5;
   let listSortMode = "nearest";
   let currentDetailSpotId = null;
+
+  let activeAudioEl = null;
+  let activeAudioStopFn = null;
+
+  function triggerHaptic(ms = 12) {
+    if (appSettings.haptics && navigator.vibrate) {
+      try {
+        navigator.vibrate(ms);
+      } catch {}
+    }
+  }
 
   function getUserElo(user) {
     if (!user) return 0;
@@ -652,10 +691,153 @@
     });
   }
 
+  function formatAudioTime(sec) {
+    if (!Number.isFinite(sec) || sec < 0) return "0:00";
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${m}:${String(s).padStart(2, "0")}`;
+  }
+
+  function buildAudioPlayerHtml(src, uid) {
+    const seedStr = String(uid || "audio");
+    let seed = 0;
+    for (let i = 0; i < seedStr.length; i++) {
+      seed = (seed * 31 + seedStr.charCodeAt(i)) % 9973;
+    }
+    const barsCount = 26;
+    let barsHtml = "";
+    for (let i = 0; i < barsCount; i++) {
+      seed = (seed * 16807) % 2147483647;
+      const pct = 24 + (seed % 72);
+      barsHtml += `<span class="cap-bar" style="height:${pct}%"></span>`;
+    }
+
+    return `
+      <div class="custom-audio-player" data-audio-src="${src}">
+        <button type="button" class="cap-play-btn" aria-label="Odtwórz">
+          <svg viewBox="0 0 24 24"><polygon points="7 5 20 12 7 19 7 5"></polygon></svg>
+        </button>
+        <div class="cap-body">
+          <div class="cap-wave">${barsHtml}</div>
+          <div class="cap-meta">
+            <span class="cap-cur">0:00</span>
+            <span class="cap-dur">--:--</span>
+          </div>
+        </div>
+        <button type="button" class="cap-speed-btn">1x</button>
+      </div>
+    `;
+  }
+
+  function mountAudioPlayers(rootEl) {
+    if (!rootEl) return;
+    const playSvg = `<svg viewBox="0 0 24 24"><polygon points="7 5 20 12 7 19 7 5"></polygon></svg>`;
+    const pauseSvg = `<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg>`;
+    const speeds = [1, 1.5, 2];
+
+    rootEl.querySelectorAll(".custom-audio-player").forEach((box) => {
+      if (box.dataset.mounted === "1") return;
+      box.dataset.mounted = "1";
+
+      const src = box.dataset.audioSrc;
+      const audio = new Audio(src);
+      audio.preload = "metadata";
+
+      const playBtn = box.querySelector(".cap-play-btn");
+      const waveEl = box.querySelector(".cap-wave");
+      const bars = Array.from(box.querySelectorAll(".cap-bar"));
+      const curEl = box.querySelector(".cap-cur");
+      const durEl = box.querySelector(".cap-dur");
+      const speedBtn = box.querySelector(".cap-speed-btn");
+      let speedIdx = 0;
+
+      function updateProgress() {
+        const dur = audio.duration;
+        const cur = audio.currentTime || 0;
+        curEl.textContent = formatAudioTime(cur);
+        if (Number.isFinite(dur) && dur > 0) {
+          durEl.textContent = formatAudioTime(dur);
+          const ratio = cur / dur;
+          const lit = Math.round(ratio * bars.length);
+          bars.forEach((b, idx) => b.classList.toggle("played", idx < lit));
+        }
+      }
+
+      function stopSelf() {
+        audio.pause();
+        playBtn.innerHTML = playSvg;
+      }
+
+      audio.addEventListener("loadedmetadata", () => {
+        if (Number.isFinite(audio.duration)) {
+          durEl.textContent = formatAudioTime(audio.duration);
+        }
+      });
+
+      audio.addEventListener("timeupdate", updateProgress);
+
+      audio.addEventListener("ended", () => {
+        playBtn.innerHTML = playSvg;
+        audio.currentTime = 0;
+        bars.forEach((b) => b.classList.remove("played"));
+        curEl.textContent = "0:00";
+        if (activeAudioEl === audio) {
+          activeAudioEl = null;
+          activeAudioStopFn = null;
+        }
+      });
+
+      playBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        triggerHaptic(10);
+        if (audio.paused) {
+          if (activeAudioEl && activeAudioEl !== audio && activeAudioStopFn) {
+            activeAudioStopFn();
+          }
+          audio.play().catch(() => {});
+          playBtn.innerHTML = pauseSvg;
+          activeAudioEl = audio;
+          activeAudioStopFn = stopSelf;
+        } else {
+          stopSelf();
+          if (activeAudioEl === audio) {
+            activeAudioEl = null;
+            activeAudioStopFn = null;
+          }
+        }
+      });
+
+      function seekFromPointer(clientX) {
+        if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+        const rect = waveEl.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        audio.currentTime = ratio * audio.duration;
+        updateProgress();
+      }
+
+      waveEl.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        seekFromPointer(e.clientX);
+      });
+
+      speedBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        speedIdx = (speedIdx + 1) % speeds.length;
+        const nextSpeed = speeds[speedIdx];
+        audio.playbackRate = nextSpeed;
+        speedBtn.textContent = `${nextSpeed}x`;
+      });
+    });
+  }
+
   function animateCounter(el, target) {
-    const duration = 750;
-    const start = performance.now();
+    const duration = appSettings.reducedMotion ? 0 : 750;
     const goal = Number(target) || 0;
+    if (duration === 0) {
+      el.textContent = goal;
+      return;
+    }
+    const start = performance.now();
     function frame(now) {
       const p = Math.min(1, (now - start) / duration);
       const eased = 1 - Math.pow(1 - p, 3);
@@ -688,6 +870,7 @@
 
   document.querySelectorAll(".nav-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
+      triggerHaptic(8);
       if (isPickingPin && btn.dataset.target !== "screen-map") {
         cancelPinPicking();
       }
@@ -714,7 +897,7 @@
     });
   });
 
-  ["help-modal", "privacy-modal", "spot-details-modal"].forEach((id) => {
+  ["help-modal", "privacy-modal", "spot-details-modal", "public-profile-modal"].forEach((id) => {
     const el = document.getElementById(id);
     if (el) {
       el.addEventListener("click", (e) => {
@@ -748,14 +931,71 @@
 
   const polandMap = L.map("poland-map", {
     center: [userLocation.lat, userLocation.lng],
-    zoom: 14,
+    zoom: 15,
+    maxZoom: 20,
     zoomControl: false
   });
 
-  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
-    maxZoom: 19,
-    attribution: "&copy; Esri"
-  }).addTo(polandMap);
+  const mapLayers = {
+    street: L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+      { maxNativeZoom: 19, maxZoom: 20, detectRetina: true, attribution: "&copy; Esri" }
+    ),
+    satelliteBase: L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      { maxNativeZoom: 19, maxZoom: 20, detectRetina: true, attribution: "&copy; Esri" }
+    ),
+    satelliteLabels: L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+      { maxNativeZoom: 19, maxZoom: 20, detectRetina: true }
+    )
+  };
+
+  function applyMapStyle(styleName) {
+    const mapEl = document.getElementById("poland-map");
+    mapEl.classList.remove("map-style-dark", "map-style-classic", "map-style-satellite");
+    mapEl.classList.add(`map-style-${styleName}`);
+
+    if (polandMap.hasLayer(mapLayers.street)) polandMap.removeLayer(mapLayers.street);
+    if (polandMap.hasLayer(mapLayers.satelliteBase)) polandMap.removeLayer(mapLayers.satelliteBase);
+    if (polandMap.hasLayer(mapLayers.satelliteLabels)) polandMap.removeLayer(mapLayers.satelliteLabels);
+
+    if (styleName === "satellite") {
+      mapLayers.satelliteBase.addTo(polandMap);
+      mapLayers.satelliteLabels.addTo(polandMap);
+    } else {
+      mapLayers.street.addTo(polandMap);
+    }
+  }
+
+  function applyLiveGpsTracking() {
+    if (gpsWatchId !== null && "geolocation" in navigator) {
+      navigator.geolocation.clearWatch(gpsWatchId);
+      gpsWatchId = null;
+    }
+    if (!appSettings.liveGps || !("geolocation" in navigator)) return;
+
+    gpsWatchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        userLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        renderUserPin();
+        if (isPickingPin) updatePickingPanel();
+        if (confirmModal.classList.contains("open")) updateConfirmUI();
+        if (window.JCBounty && document.getElementById("bounty-confirm-modal").classList.contains("open")) {
+          window.JCBounty.updateBountyConfirmDistance();
+        }
+      },
+      () => {},
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+    );
+  }
+
+  function applyAllSettings() {
+    applyMapStyle(appSettings.mapStyle || "dark");
+    document.body.classList.toggle("reduced-motion", Boolean(appSettings.reducedMotion));
+    renderUserPin();
+    applyLiveGpsTracking();
+  }
 
   let markersById = {};
   let userPinMarker = null;
@@ -768,7 +1008,6 @@
   const pickingPanel = document.getElementById("picking-panel");
   const pickingDistBadge = document.getElementById("picking-dist-badge");
   const pickingCoordsText = document.getElementById("picking-coords-text");
-  const pickingSimBtn = document.getElementById("picking-sim-btn");
   const confirmPinBtn = document.getElementById("confirm-pin-btn");
   const mapFabGroup = document.getElementById("map-fab-group");
 
@@ -804,33 +1043,54 @@
 
   function renderUserPin() {
     if (userPinMarker) polandMap.removeLayer(userPinMarker);
-    if (userRadiusCircle) polandMap.removeLayer(userRadiusCircle);
+    if (userRadiusCircle) {
+      polandMap.removeLayer(userRadiusCircle);
+      userRadiusCircle = null;
+    }
 
-    userRadiusCircle = L.circle([userLocation.lat, userLocation.lng], {
-      radius: 200,
-      color: "#3b82f6",
-      weight: 1.5,
-      fillColor: "#3b82f6",
-      fillOpacity: 0.08,
-      dashArray: "5, 6"
-    }).addTo(polandMap);
+    if (appSettings.showRadius) {
+      userRadiusCircle = L.circle([userLocation.lat, userLocation.lng], {
+        radius: 200,
+        color: "#3b82f6",
+        weight: 1.5,
+        fillColor: "#3b82f6",
+        fillOpacity: 0.08,
+        dashArray: "5, 6"
+      }).addTo(polandMap);
+    }
+
+    let innerHtml = "TY";
+    if (currentUser) {
+      if (currentUser.avatar) {
+        innerHtml = `<img src="${currentUser.avatar}" alt="${currentUser.username}" />`;
+      } else {
+        innerHtml = currentUser.username.charAt(0).toUpperCase();
+      }
+    }
 
     const icon = L.divIcon({
       className: "",
-      html: `<div class="custom-pin user-loc"></div>`,
-      iconSize: [20, 20],
-      iconAnchor: [10, 10]
+      html: `<div class="user-avatar-pin">${innerHtml}</div>`,
+      iconSize: [40, 40],
+      iconAnchor: [20, 20],
+      popupAnchor: [0, -22]
     });
-    userPinMarker = L.marker([userLocation.lat, userLocation.lng], { icon }).addTo(polandMap);
+
+    userPinMarker = L.marker([userLocation.lat, userLocation.lng], {
+      icon,
+      zIndexOffset: 900
+    }).addTo(polandMap);
+
     userPinMarker.bindPopup(`
       <div class="popup-box">
-        <strong style="color:#60a5fa;">Twoja pozycja GPS</strong>
+        <strong style="color:#60a5fa;">${currentUser ? currentUser.username : "Twoja pozycja GPS"}</strong>
       </div>
     `);
   }
 
   document.getElementById("center-gps-btn").addEventListener("click", () => {
-    polandMap.flyTo([userLocation.lat, userLocation.lng], 16, { duration: 0.7 });
+    triggerHaptic(10);
+    polandMap.flyTo([userLocation.lat, userLocation.lng], 17, { duration: 0.7 });
   });
 
   window.addEventListener("jc:location-ready", (e) => {
@@ -849,7 +1109,7 @@
       polandMap.invalidateSize();
       renderUserPin();
       renderAllUI();
-      polandMap.setView([userLocation.lat, userLocation.lng], 15, { animate: true });
+      polandMap.setView([userLocation.lat, userLocation.lng], 16, { animate: true });
     }, 90);
   });
 
@@ -858,7 +1118,6 @@
       pickingDistBadge.className = "tag tag-amber";
       pickingDistBadge.textContent = "Dotknij mapę";
       pickingCoordsText.textContent = "--";
-      pickingSimBtn.style.display = "none";
       confirmPinBtn.disabled = true;
       return;
     }
@@ -868,7 +1127,6 @@
     pickingDistBadge.className = `tag ${inRange ? "tag-green" : "tag-red"}`;
     pickingDistBadge.textContent = inRange ? `${dist} m` : `${formatDist(dist)} (>200 m)`;
     pickingCoordsText.textContent = `${draftPinCoords.lat.toFixed(5)} N, ${draftPinCoords.lng.toFixed(5)} E`;
-    pickingSimBtn.style.display = inRange ? "none" : "inline-flex";
     confirmPinBtn.disabled = !inRange;
   }
 
@@ -885,7 +1143,7 @@
     mapFabGroup.style.display = "none";
     pickingPanel.classList.add("open");
     updatePickingPanel();
-    polandMap.flyTo([userLocation.lat, userLocation.lng], 16, { duration: 0.65 });
+    polandMap.flyTo([userLocation.lat, userLocation.lng], 17, { duration: 0.65 });
   }
 
   function cancelPinPicking() {
@@ -902,6 +1160,7 @@
 
   polandMap.on("click", (e) => {
     if (!isPickingPin) return;
+    triggerHaptic(10);
     draftPinCoords = {
       lat: Number(e.latlng.lat.toFixed(5)),
       lng: Number(e.latlng.lng.toFixed(5))
@@ -918,16 +1177,6 @@
   });
 
   document.getElementById("cancel-pick-btn").addEventListener("click", cancelPinPicking);
-
-  pickingSimBtn.addEventListener("click", () => {
-    if (!draftPinCoords) return;
-    userLocation = {
-      lat: Number((draftPinCoords.lat + 0.00028).toFixed(5)),
-      lng: Number((draftPinCoords.lng + 0.00028).toFixed(5))
-    };
-    renderUserPin();
-    updatePickingPanel();
-  });
 
   confirmPinBtn.addEventListener("click", () => {
     if (!draftPinCoords) return;
@@ -959,6 +1208,71 @@
     gmapsModal.classList.remove("open");
   });
 
+  const publicProfileModal = document.getElementById("public-profile-modal");
+
+  window.openPublicProfile = function (username) {
+    if (!username) return;
+    const key = sanitizeKey(username);
+    const user =
+      usersDB[key] ||
+      Object.values(usersDB).find((u) => sanitizeKey(u.username) === key);
+
+    if (!user) {
+      showToast("Nie znaleziono profilu tego gracza");
+      return;
+    }
+
+    if (currentUser && sanitizeKey(currentUser.username) === sanitizeKey(user.username)) {
+      publicProfileModal.classList.remove("open");
+      spotDetailsModal.classList.remove("open");
+      switchTab("screen-profile");
+      return;
+    }
+
+    const eloVal = getUserElo(user);
+    const rankInfo = getRankInfo(eloVal);
+
+    document.getElementById("pp-username").textContent = user.username;
+    document.getElementById("pp-role-tag").textContent = user.role === "admin" ? "ADMIN" : "ŁOWCA";
+
+    const cityWrap = document.getElementById("pp-city-wrap");
+    if (user.showCity === false) {
+      cityWrap.style.display = "none";
+    } else {
+      cityWrap.style.display = "inline-flex";
+      document.getElementById("pp-city").textContent = user.homeCity || "Polska";
+    }
+
+    const avImg = document.getElementById("pp-avatar-img");
+    const avLetter = document.getElementById("pp-avatar-letter");
+    if (user.avatar) {
+      avImg.src = user.avatar;
+      avImg.style.display = "block";
+      avLetter.style.display = "none";
+    } else {
+      avImg.style.display = "none";
+      avLetter.style.display = "block";
+      avLetter.textContent = user.username.charAt(0).toUpperCase();
+    }
+
+    const rankBadgeEl = document.getElementById("pp-rank-badge");
+    rankBadgeEl.className = `rank-badge-wrap ${rankInfo.current.cls}`;
+    rankBadgeEl.innerHTML = `<div class="rank-icon-box">${rankInfo.current.icon}</div><span>${rankInfo.current.name}</span>`;
+    document.getElementById("pp-rank-progress-text").textContent = rankInfo.progressText;
+    document.getElementById("pp-rank-bar").style.width = `${rankInfo.pct}%`;
+    document.getElementById("pp-bio").textContent = user.bio || "Brak bio.";
+
+    publicProfileModal.classList.add("open");
+    animateCounter(document.getElementById("pp-elo"), eloVal);
+    animateCounter(document.getElementById("pp-reports"), user.reports || 0);
+    animateCounter(document.getElementById("pp-missions"), user.missions || 0);
+    animateCounter(document.getElementById("pp-confirms"), user.confirms || 0);
+  };
+
+  document.getElementById("pp-close-btn").addEventListener("click", () => {
+    publicProfileModal.classList.remove("open");
+  });
+
   const spotDetailsModal = document.getElementById("spot-details-modal");
 
   function renderSpotDetailsModal(spotId) {
@@ -975,8 +1289,8 @@
     const logs = Array.isArray(spot.confirmationsLog) ? spot.confirmationsLog : [];
 
     document.getElementById("sd-title").textContent = spot.city;
-    document.getElementById("sd-meta").textContent =
-      `Zgłosił: ${spot.reporter} • Ostatnio: ${spot.lastSeen} • ${spot.lat.toFixed(4)} N, ${spot.lng.toFixed(4)} E`;
+    document.getElementById("sd-meta").innerHTML =
+      `Zgłosił: <span class="user-link" onclick="openPublicProfile('${escapeAttr(spot.reporter)}')">${spot.reporter}</span> • Ostatnio: ${spot.lastSeen} • ${spot.lat.toFixed(4)} N, ${spot.lng.toFixed(4)} E`;
     document.getElementById("sd-stat-missions").textContent = missionsTotal;
     document.getElementById("sd-stat-confirms").textContent = spot.confirmations || 0;
     document.getElementById("sd-stat-dist").textContent = formatDist(dist);
@@ -994,7 +1308,9 @@
           <div class="sd-confirm-row">
             ${entry.photo ? `<img class="sd-confirm-thumb" src="${mediaToUrl(entry.photo)}" alt="Dowód" />` : ""}
             <div style="flex:1;min-width:0;">
-              <div style="font-size:0.82rem;font-weight:700;">${entry.user}</div>
+              <div style="font-size:0.82rem;font-weight:700;">
+                <span class="user-link" onclick="openPublicProfile('${escapeAttr(entry.user)}')">${entry.user}</span>
+              </div>
               <div style="font-size:0.73rem;color:var(--muted);">Potwierdzono obecność • ${entry.time}</div>
             </div>
             <span class="tag tag-green">OK</span>
@@ -1045,6 +1361,12 @@
     renderAllUI();
   });
 
+  function getRankedPlayers() {
+    return Object.values(usersDB)
+      .filter((u) => u.showInRanking !== false)
+      .sort((a, b) => getUserElo(b) - getUserElo(a));
+  }
+
   function renderHomeWidgets(sortedByNearest, votingChallenges) {
     const nearestEl = document.getElementById("home-nearest-widget");
     const nearestBadge = document.getElementById("home-nearest-badge");
@@ -1068,14 +1390,12 @@
       nearestEl.innerHTML = `<div style="font-size:0.78rem;color:var(--muted);">Brak aktywnych punktów.</div>`;
     }
 
-    const topPlayers = Object.values(usersDB)
-      .sort((a, b) => getUserElo(b) - getUserElo(a))
-      .slice(0, 3);
+    const topPlayers = getRankedPlayers().slice(0, 3);
 
     document.getElementById("home-top-ranking").innerHTML = topPlayers
       .map(
         (u, i) => `
-        <div class="mini-rank-row">
+        <div class="mini-rank-row clickable-profile" onclick="openPublicProfile('${escapeAttr(u.username)}')">
           <div class="mini-rank-left">
             <span class="mini-rank-pos">#${i + 1}</span>
             <span style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${u.username}</span>
@@ -1142,6 +1462,7 @@
             <strong>Ostatnio:</strong> <span style="color:#60a5fa;">${spot.lastSeen}</span><br/>
             <strong>Dystans:</strong> <span style="color:${inRange ? "#4ade80" : "#f8fafc"};font-weight:700;">${formatDist(dist)}</span><br/>
             <strong>Zlecenia:</strong> ${spot.missionsCount || 0} • <strong>Potwierdzenia:</strong> ${spot.confirmations}<br/>
+            <strong>Zgłosił:</strong> <span class="user-link" onclick="openPublicProfile('${escapeAttr(spot.reporter)}')">${spot.reporter}</span><br/>
             ${spot.desc}
           </div>
           <div class="popup-btn-grid">
@@ -1187,7 +1508,9 @@
           <div class="spot-top">
             <div>
               <div class="spot-name">${spot.city}</div>
-              <div style="font-size:0.75rem;color:var(--muted);margin-top:2px;">${spot.reporter} • ${spot.lastSeen}</div>
+              <div style="font-size:0.75rem;color:var(--muted);margin-top:2px;">
+                <span class="user-link" onclick="event.stopPropagation();openPublicProfile('${escapeAttr(spot.reporter)}')">${spot.reporter}</span> • ${spot.lastSeen}
+              </div>
             </div>
             <span class="tag ${inRange ? "tag-green" : "tag-blue"}">${formatDist(dist)}</span>
           </div>
@@ -1244,7 +1567,7 @@
   }
 
   function renderRankingUI() {
-    const players = Object.values(usersDB).sort((a, b) => getUserElo(b) - getUserElo(a));
+    const players = getRankedPlayers();
     document.getElementById("ranking-total-players").textContent = `${players.length} graczy`;
 
     const podiumEl = document.getElementById("ranking-podium");
@@ -1268,7 +1591,7 @@
         const elo = getUserElo(u);
         const rank = getRankInfo(elo).current;
         return `
-          <div class="podium-card place-${place}">
+          <div class="podium-card place-${place} clickable-profile" onclick="openPublicProfile('${escapeAttr(u.username)}')">
             <div class="podium-pos">#${place}</div>
             ${buildAvatarHtml(u, "podium-avatar")}
             <div class="podium-name">${u.username}</div>
@@ -1285,8 +1608,9 @@
         const elo = getUserElo(u);
         const rank = getRankInfo(elo).current;
         const isMe = sanitizeKey(u.username) === myKey;
+        const cityStr = u.showCity === false ? "" : `<span>• ${u.homeCity || "Polska"}</span>`;
         return `
-          <div class="ranking-row ${isMe ? "is-me" : ""}">
+          <div class="ranking-row clickable-profile ${isMe ? "is-me" : ""}" onclick="openPublicProfile('${escapeAttr(u.username)}')">
             <div class="ranking-pos">#${idx + 1}</div>
             ${buildAvatarHtml(u, "ranking-avatar")}
             <div class="ranking-info">
@@ -1296,7 +1620,7 @@
               </div>
               <div class="ranking-meta">
                 <span class="${rank.cls}" style="font-weight:600;">${rank.name}</span>
-                <span>• ${u.homeCity || "Polska"}</span>
+                ${cityStr}
                 <span>• Zadania: ${u.missions || 0}</span>
               </div>
             </div>
@@ -1332,7 +1656,7 @@
 
         let mediaHtml = "";
         if (ch.video) mediaHtml += `<video controls playsinline src="${mediaToUrl(ch.video)}"></video>`;
-        if (ch.audio) mediaHtml += `<audio controls src="${mediaToUrl(ch.audio)}"></audio>`;
+        if (ch.audio) mediaHtml += buildAudioPlayerHtml(mediaToUrl(ch.audio), `ch-${ch.id}`);
         if (ch.photo) mediaHtml += `<img src="${mediaToUrl(ch.photo)}" alt="Dowód" />`;
 
         const votingControls =
@@ -1390,6 +1714,8 @@
         `;
       })
       .join("");
+
+    mountAudioPlayers(container);
   }
 
   async function awardChallengeAuthor(ch) {
@@ -1417,6 +1743,7 @@
       return;
     }
 
+    triggerHaptic(12);
     ch.voters[key] = choice;
     if (choice === "yes") ch.yesCount = (ch.yesCount || 0) + 1;
     else ch.noCount = (ch.noCount || 0) + 1;
@@ -1665,6 +1992,7 @@
     document.getElementById("login-identifier").value = "";
     document.getElementById("login-password").value = "";
     showToast(`Zalogowano: ${record.username}`);
+    renderUserPin();
     renderAllUI();
     animateProfileStats();
   });
@@ -1789,7 +2117,9 @@
       bio: "",
       avatar: "",
       homeCity: regSelectedCity ? regSelectedCity.name : "Poznań",
-      lastNickChangeAt: 0
+      lastNickChangeAt: 0,
+      showCity: true,
+      showInRanking: true
     };
 
     await saveUserRecord(key, newUser);
@@ -1807,6 +2137,7 @@
     document.getElementById("reg-city-search").value = "";
 
     showToast(`Witaj, ${username} (+100 ELO)`);
+    renderUserPin();
     renderAllUI();
     animateProfileStats();
   });
@@ -1819,6 +2150,7 @@
     }
     await persistSession();
     showToast("Wylogowano");
+    renderUserPin();
     renderAllUI();
   });
 
@@ -1939,10 +2271,20 @@
         await removeUserRecord(oldKey);
       }
       for (const s of spots) {
+        let changed = false;
         if (s.reporter === oldUsername) {
           s.reporter = newNick;
-          await saveSpotRecord(s);
+          changed = true;
         }
+        if (Array.isArray(s.confirmationsLog)) {
+          s.confirmationsLog.forEach((entry) => {
+            if (entry.user === oldUsername) {
+              entry.user = newNick;
+              changed = true;
+            }
+          });
+        }
+        if (changed) await saveSpotRecord(s);
       }
       if (activeMission && activeMission.authorUsername === oldUsername) {
         activeMission.authorUsername = newNick;
@@ -1962,6 +2304,7 @@
 
     await persistSession();
     closeEditProfile();
+    renderUserPin();
     renderAllUI();
     showToast("Profil zaktualizowany");
   });
@@ -1975,6 +2318,126 @@
   const settingsNewPw = document.getElementById("settings-new-pw");
   const settingsNewPwConfirm = document.getElementById("settings-new-pw-confirm");
   const settingsPwErr = document.getElementById("settings-pw-error");
+
+  const setShowRadius = document.getElementById("set-show-radius");
+  const setLiveGps = document.getElementById("set-live-gps");
+  const setSortNewest = document.getElementById("set-sort-newest");
+  const setSoundFx = document.getElementById("set-sound-fx");
+  const setHaptics = document.getElementById("set-haptics");
+  const setReducedMotion = document.getElementById("set-reduced-motion");
+  const setShowCity = document.getElementById("set-show-city");
+  const setShowRanking = document.getElementById("set-show-ranking");
+
+  document.querySelectorAll(".settings-tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      triggerHaptic(8);
+      const targetId = btn.dataset.stab;
+      document.querySelectorAll(".settings-tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      document.querySelectorAll(".settings-pane").forEach((p) => p.classList.toggle("active", p.id === targetId));
+    });
+  });
+
+  function syncSettingsControls() {
+    document.querySelectorAll(".style-opt-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.mapstyle === appSettings.mapStyle);
+    });
+    setShowRadius.checked = Boolean(appSettings.showRadius);
+    setLiveGps.checked = Boolean(appSettings.liveGps);
+    setSortNewest.checked = Boolean(appSettings.defaultSortNewest);
+    setSoundFx.checked = Boolean(appSettings.soundFx);
+    setHaptics.checked = Boolean(appSettings.haptics);
+    setReducedMotion.checked = Boolean(appSettings.reducedMotion);
+
+    const userRec = currentUser ? usersDB[sanitizeKey(currentUser.username)] || currentUser : null;
+    setShowCity.checked = userRec ? userRec.showCity !== false : Boolean(appSettings.showCity);
+    setShowRanking.checked = userRec ? userRec.showInRanking !== false : Boolean(appSettings.showInRanking);
+  }
+
+  async function saveAppSettings() {
+    await dbSet("settings", appSettings);
+    applyAllSettings();
+  }
+
+  document.querySelectorAll(".style-opt-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      appSettings.mapStyle = btn.dataset.mapstyle;
+      syncSettingsControls();
+      await saveAppSettings();
+      showToast("Zmieniono styl mapy");
+    });
+  });
+
+  setShowRadius.addEventListener("change", async () => {
+    appSettings.showRadius = setShowRadius.checked;
+    await saveAppSettings();
+  });
+
+  setLiveGps.addEventListener("change", async () => {
+    appSettings.liveGps = setLiveGps.checked;
+    await saveAppSettings();
+  });
+
+  setSortNewest.addEventListener("change", async () => {
+    appSettings.defaultSortNewest = setSortNewest.checked;
+    listSortMode = appSettings.defaultSortNewest ? "newest" : "nearest";
+    document.getElementById("sort-nearest-btn").classList.toggle("active", listSortMode === "nearest");
+    document.getElementById("sort-newest-btn").classList.toggle("active", listSortMode === "newest");
+    await saveAppSettings();
+    renderAllUI();
+  });
+
+  setSoundFx.addEventListener("change", async () => {
+    appSettings.soundFx = setSoundFx.checked;
+    await saveAppSettings();
+  });
+
+  setHaptics.addEventListener("change", async () => {
+    appSettings.haptics = setHaptics.checked;
+    await saveAppSettings();
+  });
+
+  setReducedMotion.addEventListener("change", async () => {
+    appSettings.reducedMotion = setReducedMotion.checked;
+    await saveAppSettings();
+  });
+
+  setShowCity.addEventListener("change", async () => {
+    appSettings.showCity = setShowCity.checked;
+    await dbSet("settings", appSettings);
+    if (currentUser) {
+      const key = sanitizeKey(currentUser.username);
+      const rec = { ...(usersDB[key] || currentUser), showCity: setShowCity.checked };
+      await saveUserRecord(key, rec);
+      currentUser = { ...rec };
+      await persistSession();
+      renderAllUI();
+    }
+  });
+
+  setShowRanking.addEventListener("change", async () => {
+    appSettings.showInRanking = setShowRanking.checked;
+    await dbSet("settings", appSettings);
+    if (currentUser) {
+      const key = sanitizeKey(currentUser.username);
+      const rec = { ...(usersDB[key] || currentUser), showInRanking: setShowRanking.checked };
+      await saveUserRecord(key, rec);
+      currentUser = { ...rec };
+      await persistSession();
+      renderAllUI();
+    }
+  });
+
+  document.getElementById("set-clear-cache-btn").addEventListener("click", async () => {
+    try {
+      if ("caches" in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+      showToast("Pamięć podręczna wyczyszczona");
+    } catch {
+      showToast("Nie udało się wyczyścić cache");
+    }
+  });
 
   document.getElementById("open-settings-btn").addEventListener("click", () => {
     if (!currentUser) return;
@@ -1991,6 +2454,7 @@
       document.getElementById("settings-pw-bar"),
       document.getElementById("settings-pw-label")
     );
+    syncSettingsControls();
     settingsModal.classList.add("open");
   });
 
@@ -2189,6 +2653,7 @@
     await persistSession();
     cropModal.classList.remove("open");
     updateEditAvatarPreview();
+    renderUserPin();
     renderAllUI();
     showToast("Zapisano avatar");
   });
@@ -2270,7 +2735,9 @@
                 <div class="spot-top">
                   <div>
                     <div class="spot-name">${spot.city}</div>
-                    <div style="font-size:0.75rem;color:var(--muted);">${spot.reporter} • ${spot.lat}, ${spot.lng}</div>
+                    <div style="font-size:0.75rem;color:var(--muted);">
+                      <span class="user-link" onclick="openPublicProfile('${escapeAttr(spot.reporter)}')">${spot.reporter}</span> • ${spot.lat}, ${spot.lng}
+                    </div>
                   </div>
                   <span class="tag tag-amber">${(spot.photos || []).length} zdj.</span>
                 </div>
@@ -2356,10 +2823,8 @@
     wizardModal.classList.add("open");
   }
 
-  document.getElementById("home-start-report-btn").addEventListener("click", startPinPicking);
   document.getElementById("map-add-wizard-btn").addEventListener("click", startPinPicking);
   document.getElementById("list-report-btn").addEventListener("click", startPinPicking);
-  document.getElementById("home-goto-map-btn").addEventListener("click", () => switchTab("screen-map"));
 
   function updateWizardUI() {
     document.getElementById("wizard-step-label").textContent = `${wizardStep} / 3`;
@@ -2469,7 +2934,6 @@
 
   const confirmModal = document.getElementById("confirm-modal");
   const confirmDistBox = document.getElementById("confirm-dist-box");
-  const confirmSimBtn = document.getElementById("confirm-sim-btn");
   const confirmCircleBtn = document.getElementById("confirm-circle-btn");
   const confirmCircleLabel = document.getElementById("confirm-circle-label");
   const confirmPhotoInput = document.getElementById("confirm-photo-input");
@@ -2489,8 +2953,7 @@
     confirmDistBox.className = `distance-alert ${inRange ? "ok" : "bad"}`;
     confirmDistBox.innerHTML = inRange
       ? `<strong>W zasięgu: ${dist} m</strong>`
-      : `<strong>Za daleko: ${formatDist(dist)}</strong>`;
-    confirmSimBtn.style.display = inRange ? "none" : "inline-flex";
+      : `<strong>Za daleko: ${formatDist(dist)}</strong><br/>Musisz znajdować się maksymalnie 200 m od punktu.`;
 
     confirmCircleBtn.classList.toggle("checked", confirmChecked);
     confirmCircleLabel.style.color = confirmChecked ? "#4ade80" : "var(--muted)";
@@ -2516,19 +2979,8 @@
   };
 
   confirmCircleBtn.addEventListener("click", () => {
+    triggerHaptic(12);
     confirmChecked = !confirmChecked;
-    updateConfirmUI();
-  });
-
-  confirmSimBtn.addEventListener("click", () => {
-    const spot = spots.find((s) => s.id === confirmTargetId);
-    if (!spot) return;
-    userLocation = {
-      lat: Number((spot.lat + 0.00035).toFixed(5)),
-      lng: Number((spot.lng + 0.00035).toFixed(5))
-    };
-    renderUserPin();
-    renderAllUI();
     updateConfirmUI();
   });
 
@@ -2551,6 +3003,12 @@
   confirmSubmitBtn.addEventListener("click", async () => {
     const spot = spots.find((s) => s.id === confirmTargetId);
     if (!spot || !confirmChecked || !confirmPhotoData) return;
+
+    const dist = getDistanceMeters(userLocation.lat, userLocation.lng, spot.lat, spot.lng);
+    if (dist > 200) {
+      updateConfirmUI();
+      return;
+    }
 
     spot.lastSeen = "Przed chwilą";
     spot.createdAtTs = Date.now();
@@ -2589,14 +3047,13 @@
     getSpots: () => spots,
     getChallenges: () => challenges,
     getActiveMission: () => activeMission,
+    getSettings: () => appSettings,
     getUserLocation: () => userLocation,
-    setUserLocation: (coords) => {
-      userLocation = { lat: coords.lat, lng: coords.lng };
-      renderUserPin();
-      renderAllUI();
-    },
     getDistanceMeters,
     formatDist,
+    triggerHaptic,
+    buildAudioPlayerHtml,
+    mountAudioPlayers,
     incrementSpotMissions,
     setActiveMission: saveActiveMissionRecord,
     addChallenge: saveChallengeRecord,
@@ -2627,6 +3084,7 @@
         const k = sanitizeKey(currentUser.username);
         if (usersDB[k]) currentUser = { ...usersDB[k] };
       }
+      renderUserPin();
       renderAllUI();
     });
 
@@ -2661,12 +3119,18 @@
     challenges = await dbGet("challenges", DEFAULT_CHALLENGES);
     activeMission = await dbGet("activeMission", null);
 
+    const savedSettings = await dbGet("settings", DEFAULT_SETTINGS);
+    appSettings = { ...DEFAULT_SETTINGS, ...(savedSettings || {}) };
+    listSortMode = appSettings.defaultSortNewest ? "newest" : "nearest";
+    document.getElementById("sort-nearest-btn").classList.toggle("active", listSortMode === "nearest");
+    document.getElementById("sort-newest-btn").classList.toggle("active", listSortMode === "newest");
+
     if (window.JCDetectedLocation) {
       userLocation = { ...window.JCDetectedLocation };
       ensureNearbyDemoSpot(userLocation.lat, userLocation.lng);
     }
 
-    renderUserPin();
+    applyAllSettings();
     renderAllUI();
     if (window.JCBounty) window.JCBounty.init();
 

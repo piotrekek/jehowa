@@ -30,7 +30,6 @@
   const bountyConfirmModal = document.getElementById("bounty-confirm-modal");
   const bountyConfirmSpotEl = document.getElementById("bounty-confirm-spot");
   const bountyDistBox = document.getElementById("bounty-dist-box");
-  const bountySimBtn = document.getElementById("bounty-sim-btn");
   const bountyConfirmCancelBtn = document.getElementById("bounty-confirm-cancel");
   const bountyConfirmAcceptBtn = document.getElementById("bounty-confirm-accept");
 
@@ -110,6 +109,8 @@
   }
 
   function playTickSound() {
+    const app = window.JCApp;
+    if (app && app.getSettings && !app.getSettings().soundFx) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -291,7 +292,6 @@
     bountyDistBox.innerHTML = inRange
       ? `<strong>W zasięgu: ${dist} m</strong><br/>Możesz przyjąć to zlecenie.`
       : `<strong>Za daleko: ${app.formatDist(dist)}</strong><br/>Musisz znajdować się maksymalnie 200 m od punktu.`;
-    bountySimBtn.style.display = inRange ? "none" : "inline-flex";
     bountyConfirmAcceptBtn.disabled = !inRange;
   }
 
@@ -315,16 +315,6 @@
     bountyConfirmModal.classList.add("open");
   }
 
-  bountySimBtn.addEventListener("click", () => {
-    const app = window.JCApp;
-    if (!app || !pendingConfirmSpot) return;
-    app.setUserLocation({
-      lat: Number((pendingConfirmSpot.lat + 0.00032).toFixed(5)),
-      lng: Number((pendingConfirmSpot.lng + 0.00032).toFixed(5))
-    });
-    updateBountyConfirmDistance();
-  });
-
   bountyConfirmCancelBtn.addEventListener("click", () => {
     pendingConfirmSpot = null;
     bountyConfirmModal.classList.remove("open");
@@ -343,6 +333,7 @@
       return;
     }
 
+    app.triggerHaptic(20);
     const rewardElo = randInt(100, 180);
     const penaltyElo = randInt(120, 200);
     const spot = pendingConfirmSpot;
@@ -377,6 +368,7 @@
     const mission = app && app.getActiveMission();
     if (!mission) return;
 
+    app.triggerHaptic(12);
     mission.stage = "wheel";
     await app.setActiveMission(mission);
 
@@ -398,6 +390,7 @@
     wheelSpinBtn.disabled = true;
     wheelCabinet.classList.add("spinning");
     wheelStatusText.textContent = "Losowanie...";
+    app.triggerHaptic(18);
 
     const n = MISSION_TASKS.length;
     const slice = (Math.PI * 2) / n;
@@ -445,6 +438,7 @@
         wheelCabinet.classList.remove("spinning");
         wheelWrapper.classList.add("winner-flash");
         wheelStatusText.textContent = `Numer #${drawnTaskIndex + 1}`;
+        app.triggerHaptic(30);
         setTimeout(() => runDockScrollAnimation(drawnTaskIndex), 850);
       }
     }
@@ -610,12 +604,13 @@
       html += `<video controls playsinline src="${app.mediaToUrl(evidenceDraft.video)}"></video>`;
     }
     if (evidenceDraft.audio) {
-      html += `<audio controls src="${app.mediaToUrl(evidenceDraft.audio)}"></audio>`;
+      html += app.buildAudioPlayerHtml(app.mediaToUrl(evidenceDraft.audio), "ev-draft-audio");
     }
     if (evidenceDraft.photo) {
       html += `<img src="${app.mediaToUrl(evidenceDraft.photo)}" alt="Podgląd dowodu" />`;
     }
     wrap.innerHTML = html;
+    app.mountAudioPlayers(wrap);
     evSubmitBtn.disabled = !(evidenceDraft.video || evidenceDraft.audio || evidenceDraft.photo);
   }
 
@@ -745,6 +740,7 @@
     openBountyFlow,
     openEvidenceModal,
     updateActiveMissionBar,
+    updateBountyConfirmDistance,
     init
   };
 })();

@@ -19,7 +19,7 @@
   let detectedCoords = null;
   let threeInitialized = false;
   let scene, camera, renderer, earthPitchGroup, earthYawGroup;
-  let earthCanvas, earthCtx, earthTexture, earthMesh, markerDot, markerRing;
+  let earthCanvas, earthCtx, earthTexture, earthMesh, pinGroup;
   let worldCountries = [];
   let countriesLoaded = false;
 
@@ -48,7 +48,7 @@
   function getResponsiveZoomEndZ() {
     const w = window.innerWidth || 390;
     const h = window.innerHeight || 844;
-    return w / h < 1 ? 2.35 : 1.7;
+    return w / h < 1 ? 2.25 : 1.72;
   }
 
   function lonLatToXY(lon, lat) {
@@ -89,22 +89,22 @@
     const h = earthCanvas.height;
 
     const grad = earthCtx.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, "#01040c");
-    grad.addColorStop(0.5, "#06142c");
-    grad.addColorStop(1, "#01040c");
+    grad.addColorStop(0, "#020612");
+    grad.addColorStop(0.5, "#071834");
+    grad.addColorStop(1, "#020612");
     earthCtx.fillStyle = grad;
     earthCtx.fillRect(0, 0, w, h);
 
-    earthCtx.strokeStyle = "rgba(255, 255, 255, 0.05)";
-    earthCtx.lineWidth = 1;
-    for (let lon = -180; lon <= 180; lon += 15) {
+    earthCtx.strokeStyle = "rgba(255, 255, 255, 0.045)";
+    earthCtx.lineWidth = 1.5;
+    for (let lon = -180; lon <= 180; lon += 10) {
       const [x] = lonLatToXY(lon, 0);
       earthCtx.beginPath();
       earthCtx.moveTo(x, 0);
       earthCtx.lineTo(x, h);
       earthCtx.stroke();
     }
-    for (let lat = -75; lat <= 75; lat += 15) {
+    for (let lat = -80; lat <= 80; lat += 10) {
       const [, y] = lonLatToXY(0, lat);
       earthCtx.beginPath();
       earthCtx.moveTo(0, y);
@@ -115,9 +115,10 @@
     worldCountries.forEach((f) => {
       const active =
         highlight && pointInFeature(highlight.lng, highlight.lat, f);
-      earthCtx.fillStyle = active ? "#3b82f6" : "#1ea866";
-      earthCtx.strokeStyle = active ? "#ffffff" : "#072617";
-      earthCtx.lineWidth = active ? 2.4 : 1.0;
+      earthCtx.fillStyle = active ? "#2563eb" : "#189459";
+      earthCtx.strokeStyle = active ? "#e2e8f0" : "#072617";
+      earthCtx.lineWidth = active ? 3.2 : 1.6;
+      earthCtx.lineJoin = "round";
 
       const drawRing = (ring) => {
         earthCtx.beginPath();
@@ -157,13 +158,63 @@
     );
   }
 
-  function setGlobeTargetMarker(lat, lon) {
-    const pos = latLonToVec3(lat, lon, RADIUS + 0.016);
-    markerDot.position.copy(pos);
-    markerRing.position.copy(pos);
-    markerRing.lookAt(pos.clone().multiplyScalar(2));
-    markerDot.visible = true;
-    markerRing.visible = true;
+  function createRedPin() {
+    const group = new THREE.Group();
+
+    const shadowDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(0.026, 24),
+      new THREE.MeshBasicMaterial({
+        color: 0x000000,
+        transparent: true,
+        opacity: 0.42,
+        side: THREE.DoubleSide
+      })
+    );
+    shadowDisc.rotation.x = -Math.PI / 2;
+    shadowDisc.position.y = 0.002;
+    group.add(shadowDisc);
+
+    const needle = new THREE.Mesh(
+      new THREE.ConeGeometry(0.018, 0.075, 24),
+      new THREE.MeshPhongMaterial({
+        color: 0xb91c1c,
+        specular: 0xfca5a5,
+        shininess: 60
+      })
+    );
+    needle.rotation.x = Math.PI;
+    needle.position.y = 0.038;
+    group.add(needle);
+
+    const head = new THREE.Mesh(
+      new THREE.SphereGeometry(0.036, 32, 32),
+      new THREE.MeshPhongMaterial({
+        color: 0xef4444,
+        emissive: 0x5c0909,
+        specular: 0xffffff,
+        shininess: 110
+      })
+    );
+    head.position.y = 0.088;
+    group.add(head);
+
+    const dot = new THREE.Mesh(
+      new THREE.SphereGeometry(0.013, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0xffffff })
+    );
+    dot.position.set(0, 0.088, 0.028);
+    group.add(dot);
+
+    group.visible = false;
+    return group;
+  }
+
+  function setGlobeTargetPin(lat, lon) {
+    const pos = latLonToVec3(lat, lon, RADIUS + 0.002);
+    const normal = pos.clone().normalize();
+    pinGroup.position.copy(pos);
+    pinGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
+    pinGroup.visible = true;
   }
 
   function easeInOutCubic(t) {
@@ -187,7 +238,7 @@
 
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
     globeContainer.appendChild(renderer.domElement);
 
     earthPitchGroup = new THREE.Group();
@@ -196,10 +247,13 @@
     scene.add(earthPitchGroup);
 
     earthCanvas = document.createElement("canvas");
-    earthCanvas.width = 2048;
-    earthCanvas.height = 1024;
+    earthCanvas.width = 4096;
+    earthCanvas.height = 2048;
     earthCtx = earthCanvas.getContext("2d");
     earthTexture = new THREE.CanvasTexture(earthCanvas);
+    earthTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    earthTexture.minFilter = THREE.LinearMipmapLinearFilter;
+    earthTexture.magFilter = THREE.LinearFilter;
 
     drawEarthTexture(null);
 
@@ -218,40 +272,17 @@
       });
 
     earthMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(RADIUS, 64, 64),
+      new THREE.SphereGeometry(RADIUS, 96, 96),
       new THREE.MeshPhongMaterial({
         map: earthTexture,
-        specular: new THREE.Color("#1e3a8a"),
-        shininess: 14
+        specular: new THREE.Color("#1e293b"),
+        shininess: 12
       })
     );
     earthYawGroup.add(earthMesh);
 
-    earthYawGroup.add(
-      new THREE.Mesh(
-        new THREE.SphereGeometry(RADIUS * 1.03, 64, 64),
-        new THREE.MeshBasicMaterial({
-          color: 0x3b82f6,
-          transparent: true,
-          opacity: 0.14,
-          side: THREE.BackSide
-        })
-      )
-    );
-
-    markerDot = new THREE.Mesh(
-      new THREE.SphereGeometry(0.032, 16, 16),
-      new THREE.MeshBasicMaterial({ color: 0xffffff })
-    );
-    markerDot.visible = false;
-    earthYawGroup.add(markerDot);
-
-    markerRing = new THREE.Mesh(
-      new THREE.RingGeometry(0.046, 0.082, 32),
-      new THREE.MeshBasicMaterial({ color: 0x3b82f6, side: THREE.DoubleSide })
-    );
-    markerRing.visible = false;
-    earthYawGroup.add(markerRing);
+    pinGroup = createRedPin();
+    earthYawGroup.add(pinGroup);
 
     const starsGeo = new THREE.BufferGeometry();
     const starsArr = new Float32Array(1200 * 3);
@@ -262,12 +293,12 @@
     scene.add(
       new THREE.Points(
         starsGeo,
-        new THREE.PointsMaterial({ color: 0x94a3b8, size: 0.045 })
+        new THREE.PointsMaterial({ color: 0x94a3b8, size: 0.04 })
       )
     );
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.92));
-    const sun = new THREE.DirectionalLight(0x60a5fa, 1.15);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.94));
+    const sun = new THREE.DirectionalLight(0xe2e8f0, 1.05);
     sun.position.set(5, 4, 6);
     scene.add(sun);
 
@@ -306,7 +337,7 @@
       if (isZooming || introFinished) return;
       const { lat, lng } = detectedCoords;
       drawEarthTexture({ lat, lng });
-      setGlobeTargetMarker(lat, lng);
+      setGlobeTargetPin(lat, lng);
 
       startZ = camera.position.z;
       targetZ = getResponsiveZoomEndZ();
@@ -341,11 +372,6 @@
     animFrameId = requestAnimationFrame(animateGlobe);
     if (!renderer) return;
 
-    if (markerRing && markerRing.visible) {
-      const s = 1 + Math.sin(now * 0.008) * 0.3;
-      markerRing.scale.set(s, s, 1);
-    }
-
     if (!isZooming) {
       earthYawGroup.rotation.y += 0.0065;
     } else {
@@ -354,6 +380,11 @@
       earthYawGroup.rotation.y = startRotY + (targetRotY - startRotY) * e;
       earthPitchGroup.rotation.x = startRotX + (targetRotX - startRotX) * e;
       camera.position.z = startZ - (startZ - targetZ) * e;
+
+      if (pinGroup && pinGroup.visible) {
+        const pinScale = 1 - 0.35 * e + Math.sin(now * 0.01) * 0.04;
+        pinGroup.scale.setScalar(pinScale);
+      }
 
       if (p >= 1) {
         isZooming = false;
