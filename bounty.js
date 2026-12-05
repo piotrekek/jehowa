@@ -25,6 +25,8 @@
     ["#500724", "#db2777"]
   ];
 
+  const MAX_MEDIA_BYTES = 6 * 1024 * 1024;
+
   const bountyConfirmModal = document.getElementById("bounty-confirm-modal");
   const bountyConfirmSpotEl = document.getElementById("bounty-confirm-spot");
   const bountyConfirmCancelBtn = document.getElementById("bounty-confirm-cancel");
@@ -77,6 +79,15 @@
 
   function randInt(min, max) {
     return min + Math.floor(Math.random() * (max - min + 1));
+  }
+
+  function blobToDataUrl(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
   }
 
   function buildLedRing() {
@@ -252,7 +263,7 @@
       wheelSpinBtn.disabled = false;
       wheelWrapper.classList.remove("winner-flash");
       wheelCabinet.classList.remove("spinning");
-      wheelStatusText.textContent = "Kliknij w koło, aby wylosować numer zadania";
+      wheelStatusText.textContent = "Kliknij w koło";
       showStageImmediate("bstage-wheel");
       bountyModal.classList.add("open");
       return;
@@ -273,7 +284,7 @@
 
     const existing = app.getActiveMission();
     if (existing && existing.expiresAt > Date.now()) {
-      app.showToast("Masz już aktywne zlecenie — zegar wciąż tyka");
+      app.showToast("Masz już aktywne zlecenie");
       resumeMissionModal(existing);
       return;
     }
@@ -321,7 +332,7 @@
     bountyConfirmModal.classList.remove("open");
     updateActiveMissionBar();
     resumeMissionModal(mission);
-    app.showToast(`Kontrakt aktywny (+${rewardElo} / -${penaltyElo} ELO). Czas ruszył!`);
+    app.showToast(`Kontrakt aktywny (+${rewardElo} / -${penaltyElo} ELO)`);
   });
 
   document.getElementById("bounty-goto-wheel").addEventListener("click", async () => {
@@ -336,7 +347,7 @@
     wheelSpinBtn.disabled = false;
     wheelWrapper.classList.remove("winner-flash");
     wheelCabinet.classList.remove("spinning");
-    wheelStatusText.textContent = "Kliknij w koło, aby wylosować numer zadania";
+    wheelStatusText.textContent = "Kliknij w koło";
     drawWheel(wheelAngle);
     transitionStage("bstage-wheel");
   });
@@ -349,7 +360,7 @@
     isWheelSpinning = true;
     wheelSpinBtn.disabled = true;
     wheelCabinet.classList.add("spinning");
-    wheelStatusText.textContent = "Kręcenie kołem...";
+    wheelStatusText.textContent = "Losowanie...";
 
     const n = MISSION_TASKS.length;
     const slice = (Math.PI * 2) / n;
@@ -396,7 +407,7 @@
         isWheelSpinning = false;
         wheelCabinet.classList.remove("spinning");
         wheelWrapper.classList.add("winner-flash");
-        wheelStatusText.textContent = `Wylosowano numer #${drawnTaskIndex + 1}`;
+        wheelStatusText.textContent = `Numer #${drawnTaskIndex + 1}`;
         setTimeout(() => runDockScrollAnimation(drawnTaskIndex), 850);
       }
     }
@@ -480,7 +491,6 @@
     await app.setActiveMission(mission);
     bountyModal.classList.remove("open");
     updateActiveMissionBar();
-    app.showToast("Powodzenia! Wyślij dowód zanim zegar dobije do zera");
   });
 
   function formatClock(ms) {
@@ -527,7 +537,7 @@
       activeLabel.textContent = `Zadanie #${mission.taskNumber}`;
       openEvidenceBtn.textContent = "Dowód";
     } else {
-      activeLabel.textContent = "Dokończ losowanie";
+      activeLabel.textContent = "Losowanie";
       openEvidenceBtn.textContent = "Wróć";
     }
     activeBar.classList.add("visible");
@@ -544,7 +554,7 @@
     }
     document.getElementById("evidence-task-text").innerHTML =
       `<div style="font-size:0.7rem;font-weight:700;color:#60a5fa;text-transform:uppercase;margin-bottom:4px;">${mission.spotCity} — Zadanie #${mission.taskNumber}</div>${mission.taskText}`;
-    evidenceEloInfo.textContent = `Nagroda po zaliczeniu: +${mission.rewardElo} ELO. Kara za brak dowodu w czasie: -${mission.penaltyElo} ELO.`;
+    evidenceEloInfo.textContent = `Nagroda: +${mission.rewardElo} ELO | Kara: -${mission.penaltyElo} ELO`;
     renderEvidencePreview();
     evidenceModal.classList.add("open");
   }
@@ -576,20 +586,30 @@
   document.getElementById("ev-add-audio-btn").addEventListener("click", () => evAudioInput.click());
   document.getElementById("ev-add-photo-btn").addEventListener("click", () => evPhotoInput.click());
 
-  evVideoInput.addEventListener("change", (e) => {
+  evVideoInput.addEventListener("change", async (e) => {
+    const app = window.JCApp;
     const f = e.target.files && e.target.files[0];
     if (f) {
-      evidenceDraft.video = f;
-      renderEvidencePreview();
+      if (f.size > MAX_MEDIA_BYTES) {
+        if (app) app.showToast("Plik wideo jest za duży (maks. 6 MB)");
+      } else {
+        evidenceDraft.video = await blobToDataUrl(f);
+        renderEvidencePreview();
+      }
     }
     evVideoInput.value = "";
   });
 
-  evAudioInput.addEventListener("change", (e) => {
+  evAudioInput.addEventListener("change", async (e) => {
+    const app = window.JCApp;
     const f = e.target.files && e.target.files[0];
     if (f) {
-      evidenceDraft.audio = f;
-      renderEvidencePreview();
+      if (f.size > MAX_MEDIA_BYTES) {
+        if (app) app.showToast("Plik audio jest za duży (maks. 6 MB)");
+      } else {
+        evidenceDraft.audio = await blobToDataUrl(f);
+        renderEvidencePreview();
+      }
     }
     evAudioInput.value = "";
   });
@@ -613,7 +633,7 @@
       return;
     }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      if (app) app.showToast("Mikrofon niedostępny — użyj opcji Plik audio");
+      if (app) app.showToast("Mikrofon niedostępny");
       return;
     }
     try {
@@ -623,9 +643,10 @@
       mediaRecorder.ondataavailable = (ev) => {
         if (ev.data.size > 0) recChunks.push(ev.data);
       };
-      mediaRecorder.onstop = () => {
+      mediaRecorder.onstop = async () => {
         stream.getTracks().forEach((t) => t.stop());
-        evidenceDraft.audio = new Blob(recChunks, { type: "audio/webm" });
+        const blob = new Blob(recChunks, { type: "audio/webm" });
+        evidenceDraft.audio = await blobToDataUrl(blob);
         renderEvidencePreview();
         if (app) app.showToast("Głosówka nagrana");
       };
@@ -633,7 +654,7 @@
       isRecording = true;
       evRecordBtn.innerHTML = `<span class="rec-dot"></span> Zatrzymaj`;
     } catch {
-      if (app) app.showToast("Brak zgody na mikrofon — dodaj plik audio z dysku");
+      if (app) app.showToast("Brak zgody na mikrofon");
     }
   });
 
@@ -653,9 +674,9 @@
       taskNumber: mission.taskNumber,
       taskText: mission.taskText,
       rewardElo: mission.rewardElo,
-      video: evidenceDraft.video,
-      audio: evidenceDraft.audio,
-      photo: evidenceDraft.photo,
+      video: evidenceDraft.video || "",
+      audio: evidenceDraft.audio || "",
+      photo: evidenceDraft.photo || "",
       status: "voting",
       yesCount: 0,
       noCount: 0,
@@ -669,7 +690,7 @@
     updateActiveMissionBar();
     app.renderAllUI();
     app.switchTab("screen-challenges");
-    app.showToast(`Dowód wysłany anonimowo (+${mission.rewardElo} ELO po zaliczeniu)`);
+    app.showToast(`Wysłano do zakładki Wyzwania (+${mission.rewardElo} ELO)`);
   });
 
   function init() {

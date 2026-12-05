@@ -1,5 +1,5 @@
 (function () {
-  const DB_NAME = "JehovaCatchingDB_v6";
+  const DB_NAME = "JehovaCatchingDB_v7";
   const DB_STORE = "kv";
 
   const LOCAL_CITIES = [
@@ -79,6 +79,17 @@
       icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18h18l-1.5-10-4.5 4-3-6-3 6-4.5-4L3 18z"></path><line x1="5" y1="21" x2="19" y2="21"></line></svg>`
     }
   ];
+
+  function sanitizeKey(str) {
+    return String(str || "")
+      .trim()
+      .toLowerCase()
+      .replace(/[.#$\[\]\/]/g, "_");
+  }
+
+  function fbEnabled() {
+    return Boolean(window.JCFirebase && window.JCFirebase.isEnabled());
+  }
 
   function openIDB() {
     return new Promise((resolve, reject) => {
@@ -186,7 +197,7 @@
       <circle cx="210" cy="100" r="30" fill="none" stroke="${accent}" stroke-width="2" stroke-dasharray="5,5"/>
       <circle cx="210" cy="100" r="6" fill="${accent}"/>
       <text x="210" y="164" fill="#f8fafc" font-family="sans-serif" font-size="13" font-weight="700" text-anchor="middle">${title}</text>
-      <text x="210" y="186" fill="#71717a" font-family="sans-serif" font-size="10" text-anchor="middle">JEHOVA CATCHING // DOWÓD TERENOWY</text>
+      <text x="210" y="186" fill="#71717a" font-family="sans-serif" font-size="10" text-anchor="middle">JEHOVA CATCHING</text>
     </svg>`;
     return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
   }
@@ -204,7 +215,7 @@
       reports: 14,
       missions: 8,
       confirms: 42,
-      bio: "Administrator systemu weryfikacji.",
+      bio: "Administrator systemu.",
       avatar: "",
       homeCity: "Poznań"
     },
@@ -217,7 +228,7 @@
       reports: 11,
       missions: 6,
       confirms: 19,
-      bio: "Kraków Główny pod pełnym nadzorem.",
+      bio: "Kraków Główny.",
       avatar: "",
       homeCity: "Kraków"
     },
@@ -230,7 +241,7 @@
       reports: 8,
       missions: 4,
       confirms: 15,
-      bio: "Metro Centrum codziennie rano.",
+      bio: "Metro Centrum.",
       avatar: "",
       homeCity: "Warszawa"
     },
@@ -243,7 +254,7 @@
       reports: 4,
       missions: 2,
       confirms: 7,
-      bio: "Patroluję centrum Poznania.",
+      bio: "Centrum Poznania.",
       avatar: "",
       homeCity: "Poznań"
     },
@@ -273,8 +284,8 @@
       status: "verified",
       reporter: "Mati_PZN",
       confirmations: 9,
-      desc: "Dwie osoby ze stojakiem ustawionym przy wejściu od strony parku.",
-      photos: [makeMockPhoto("PÓŁWIEJSKA // KADR 1", "#22c55e"), makeMockPhoto("PÓŁWIEJSKA // KADR 2", "#3b82f6")]
+      desc: "Dwie osoby ze stojakiem przy wejściu od strony parku.",
+      photos: [makeMockPhoto("PÓŁWIEJSKA 1", "#22c55e"), makeMockPhoto("PÓŁWIEJSKA 2", "#3b82f6")]
     },
     {
       id: 102,
@@ -286,8 +297,8 @@
       status: "verified",
       reporter: "Mati_PZN",
       confirmations: 6,
-      desc: "Dwa stojaki z publikacjami przy zejściu na przystanek PST.",
-      photos: [makeMockPhoto("KAPONIERA // KADR 1", "#22c55e"), makeMockPhoto("KAPONIERA // KADR 2", "#a855f7")]
+      desc: "Dwa stojaki przy zejściu na przystanek PST.",
+      photos: [makeMockPhoto("KAPONIERA 1", "#22c55e"), makeMockPhoto("KAPONIERA 2", "#a855f7")]
     },
     {
       id: 103,
@@ -299,8 +310,8 @@
       status: "verified",
       reporter: "Mati_PZN",
       confirmations: 4,
-      desc: "Stoisko przy zejściu z placu w stronę Starego Rynku.",
-      photos: [makeMockPhoto("STARY RYNEK // KADR 1", "#22c55e"), makeMockPhoto("STARY RYNEK // KADR 2", "#3b82f6")]
+      desc: "Stoisko przy zejściu w stronę Starego Rynku.",
+      photos: [makeMockPhoto("STARY RYNEK 1", "#22c55e"), makeMockPhoto("STARY RYNEK 2", "#3b82f6")]
     },
     {
       id: 104,
@@ -312,8 +323,8 @@
       status: "verified",
       reporter: "Mati_PZN",
       confirmations: 11,
-      desc: "Dwie osoby z wózkiem przed głównym wejściem od strony peronów.",
-      photos: [makeMockPhoto("AVENIDA // KADR 1", "#22c55e"), makeMockPhoto("AVENIDA // KADR 2", "#3b82f6")]
+      desc: "Dwie osoby przed głównym wejściem od strony peronów.",
+      photos: [makeMockPhoto("AVENIDA 1", "#22c55e"), makeMockPhoto("AVENIDA 2", "#3b82f6")]
     },
     {
       id: 105,
@@ -325,8 +336,8 @@
       status: "verified",
       reporter: "WawaPatrol",
       confirmations: 17,
-      desc: "Trzy stojaki rozstawione na placu przy wyjściu z metra.",
-      photos: [makeMockPhoto("PATELNIA // KADR 1", "#22c55e"), makeMockPhoto("PATELNIA // KADR 2", "#3b82f6")]
+      desc: "Trzy stojaki przy wyjściu z metra.",
+      photos: [makeMockPhoto("PATELNIA 1", "#22c55e"), makeMockPhoto("PATELNIA 2", "#3b82f6")]
     },
     {
       id: 106,
@@ -339,7 +350,7 @@
       reporter: "KrkRadar",
       confirmations: 8,
       desc: "Stojak przed wejściem do Galerii Krakowskiej.",
-      photos: [makeMockPhoto("KRAKÓW // KADR 1", "#22c55e"), makeMockPhoto("KRAKÓW // KADR 2", "#3b82f6")]
+      photos: [makeMockPhoto("KRAKÓW 1", "#22c55e"), makeMockPhoto("KRAKÓW 2", "#3b82f6")]
     },
     {
       id: 107,
@@ -352,7 +363,7 @@
       reporter: "WroSpot",
       confirmations: 5,
       desc: "Para ze stojakiem obok przejścia przy Rynku.",
-      photos: [makeMockPhoto("WROCŁAW // KADR 1", "#22c55e"), makeMockPhoto("WROCŁAW // KADR 2", "#3b82f6")]
+      photos: [makeMockPhoto("WROCŁAW 1", "#22c55e"), makeMockPhoto("WROCŁAW 2", "#3b82f6")]
     },
     {
       id: 108,
@@ -365,7 +376,7 @@
       reporter: "WroSpot",
       confirmations: 3,
       desc: "Stoisko przy wejściu do przejścia podziemnego.",
-      photos: [makeMockPhoto("GDAŃSK // KADR 1", "#22c55e"), makeMockPhoto("GDAŃSK // KADR 2", "#3b82f6")]
+      photos: [makeMockPhoto("GDAŃSK 1", "#22c55e"), makeMockPhoto("GDAŃSK 2", "#3b82f6")]
     },
     {
       id: 109,
@@ -377,8 +388,8 @@
       status: "pending",
       reporter: "Mati_PZN",
       confirmations: 1,
-      desc: "Zgłoszenie oczekujące w panelu admina (+100 ELO po zatwierdzeniu).",
-      photos: [makeMockPhoto("PLAC WOLNOŚCI // KADR 1", "#f59e0b"), makeMockPhoto("PLAC WOLNOŚCI // KADR 2", "#f59e0b")]
+      desc: "Zgłoszenie oczekujące w panelu admina.",
+      photos: [makeMockPhoto("PLAC WOLNOŚCI 1", "#f59e0b"), makeMockPhoto("PLAC WOLNOŚCI 2", "#f59e0b")]
     }
   ];
 
@@ -392,8 +403,8 @@
       taskText: window.JCBounty ? window.JCBounty.MISSION_TASKS[1] : "",
       rewardElo: 145,
       audio: createDemoWavDataUrl(),
-      video: null,
-      photo: makeMockPhoto("DOWÓD WYZWANIA #2", "#3b82f6"),
+      video: "",
+      photo: makeMockPhoto("DOWÓD #2", "#3b82f6"),
       status: "voting",
       yesCount: 8,
       noCount: 2,
@@ -409,8 +420,8 @@
       taskText: window.JCBounty ? window.JCBounty.MISSION_TASKS[5] : "",
       rewardElo: 168,
       audio: createDemoWavDataUrl(),
-      video: null,
-      photo: makeMockPhoto("DOWÓD WYZWANIA #6", "#22c55e"),
+      video: "",
+      photo: makeMockPhoto("DOWÓD #6", "#22c55e"),
       status: "voting",
       yesCount: 3,
       noCount: 0,
@@ -424,6 +435,7 @@
   let spots = DEFAULT_SPOTS;
   let challenges = DEFAULT_CHALLENGES;
   let activeMission = null;
+  let unsubMission = null;
   let userLocation = { lat: 52.4082, lng: 16.9335 };
   let localSpotAdded = false;
 
@@ -436,17 +448,89 @@
   }
 
   function setUserElo(user, val) {
-    const clamped = Math.max(0, Math.round(val));
-    user.elo = clamped;
+    user.elo = Math.max(0, Math.round(val));
     delete user.xp;
   }
 
-  async function persistAll() {
+  function arrayToIdMap(arr) {
+    const out = {};
+    arr.forEach((item) => {
+      out[String(item.id)] = item;
+    });
+    return out;
+  }
+
+  function mapToSortedArray(obj) {
+    if (!obj) return [];
+    return Object.values(obj).sort((a, b) => (b.id || 0) - (a.id || 0));
+  }
+
+  async function saveUserRecord(key, record) {
+    const safeKey = sanitizeKey(key);
+    usersDB[safeKey] = { ...record };
     await dbSet("users", usersDB);
-    await dbSet("session", currentUser);
+    if (fbEnabled()) {
+      await window.JCFirebase.set(`users/${safeKey}`, usersDB[safeKey]);
+    }
+  }
+
+  async function saveSpotRecord(spot) {
+    const idx = spots.findIndex((s) => s.id === spot.id);
+    if (idx >= 0) spots[idx] = spot;
+    else spots.unshift(spot);
     await dbSet("spots", spots);
+    if (fbEnabled()) {
+      await window.JCFirebase.set(`spots/${spot.id}`, spot);
+    }
+  }
+
+  async function removeSpotRecord(spotId) {
+    spots = spots.filter((s) => s.id !== spotId);
+    await dbSet("spots", spots);
+    if (fbEnabled()) {
+      await window.JCFirebase.remove(`spots/${spotId}`);
+    }
+  }
+
+  async function saveChallengeRecord(ch) {
+    const idx = challenges.findIndex((c) => c.id === ch.id);
+    if (idx >= 0) challenges[idx] = ch;
+    else challenges.unshift(ch);
     await dbSet("challenges", challenges);
+    if (fbEnabled()) {
+      await window.JCFirebase.set(`challenges/${ch.id}`, ch);
+    }
+  }
+
+  async function saveActiveMissionRecord(mission) {
+    activeMission = mission;
     await dbSet("activeMission", activeMission);
+    if (fbEnabled() && currentUser) {
+      const safeKey = sanitizeKey(currentUser.username);
+      if (mission) {
+        await window.JCFirebase.set(`activeMissions/${safeKey}`, mission);
+      } else {
+        await window.JCFirebase.remove(`activeMissions/${safeKey}`);
+      }
+    }
+  }
+
+  function subscribeUserActiveMission() {
+    if (unsubMission) {
+      unsubMission();
+      unsubMission = null;
+    }
+    if (!fbEnabled() || !currentUser) return;
+    const safeKey = sanitizeKey(currentUser.username);
+    unsubMission = window.JCFirebase.subscribe(`activeMissions/${safeKey}`, (val) => {
+      activeMission = val || null;
+      dbSet("activeMission", activeMission);
+      if (window.JCBounty) window.JCBounty.updateActiveMissionBar();
+    });
+  }
+
+  async function persistSession() {
+    await dbSet("session", currentUser);
   }
 
   function getRankInfo(elo) {
@@ -464,7 +548,7 @@
     if (next) {
       const span = next.minElo - current.minElo;
       pct = Math.max(0, Math.min(100, Math.round(((val - current.minElo) / span) * 100)));
-      progressText = `${val} / ${next.minElo} ELO do: ${next.name}`;
+      progressText = `${val} / ${next.minElo} ELO`;
     }
     return { current, next, pct, progressText };
   }
@@ -504,7 +588,7 @@
           canvas.width = Math.round(img.width * scale);
           canvas.height = Math.round(img.height * scale);
           canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-          resolve(canvas.toDataURL("image/jpeg", 0.74));
+          resolve(canvas.toDataURL("image/jpeg", 0.72));
         };
         img.onerror = () => resolve(ev.target.result);
         img.src = ev.target.result;
@@ -529,7 +613,7 @@
 
   function animateProfileStats() {
     if (!currentUser) return;
-    const rec = usersDB[currentUser.username.toLowerCase()] || currentUser;
+    const rec = usersDB[sanitizeKey(currentUser.username)] || currentUser;
     animateCounter(document.getElementById("pstat-elo"), getUserElo(rec));
     animateCounter(document.getElementById("pstat-reports"), rec.reports || 0);
     animateCounter(document.getElementById("pstat-missions"), rec.missions || 0);
@@ -554,6 +638,31 @@
       }
       switchTab(btn.dataset.target);
     });
+  });
+
+  document.querySelectorAll("[data-open-modal]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const target = document.getElementById(btn.dataset.openModal);
+      if (target) target.classList.add("open");
+    });
+  });
+
+  document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = document.getElementById(btn.dataset.closeModal);
+      if (target) target.classList.remove("open");
+    });
+  });
+
+  ["help-modal", "privacy-modal"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener("click", (e) => {
+        if (e.target === el) el.classList.remove("open");
+      });
+    }
   });
 
   const pwaInstallBtn = document.getElementById("pwa-install-btn");
@@ -606,13 +715,13 @@
   const mapFabGroup = document.getElementById("map-fab-group");
 
   function ensureNearbyDemoSpot(lat, lng) {
-    if (localSpotAdded) return;
+    if (localSpotAdded || fbEnabled()) return;
     localSpotAdded = true;
     const existsClose = spots.some(
       (s) => s.status === "verified" && getDistanceMeters(lat, lng, s.lat, s.lng) <= 200
     );
     if (!existsClose) {
-      spots.unshift({
+      saveSpotRecord({
         id: 8888,
         city: "Twoja okolica — Punkt pod obserwacją",
         lat: Number((lat + 0.00075).toFixed(5)),
@@ -622,13 +731,12 @@
         status: "verified",
         reporter: "Mati_PZN",
         confirmations: 3,
-        desc: "Widziani bardzo blisko Twojej pozycji GPS.",
+        desc: "Widziani blisko Twojej pozycji.",
         photos: [
-          makeMockPhoto("TWOJA OKOLICA // KADR 1", "#22c55e"),
-          makeMockPhoto("TWOJA OKOLICA // KADR 2", "#3b82f6")
+          makeMockPhoto("TWOJA OKOLICA 1", "#22c55e"),
+          makeMockPhoto("TWOJA OKOLICA 2", "#3b82f6")
         ]
       });
-      persistAll();
     }
   }
 
@@ -655,14 +763,12 @@
     userPinMarker.bindPopup(`
       <div class="popup-box">
         <strong style="color:#60a5fa;">Twoja pozycja GPS</strong>
-        <div class="popup-meta" style="margin-top:6px;">Okrąg oznacza Twój zasięg 200 metrów.</div>
       </div>
     `);
   }
 
   document.getElementById("center-gps-btn").addEventListener("click", () => {
     polandMap.flyTo([userLocation.lat, userLocation.lng], 16, { duration: 0.7 });
-    showToast("Wyśrodkowano na Twoim GPS");
   });
 
   window.addEventListener("jc:location-ready", (e) => {
@@ -689,7 +795,7 @@
     if (!draftPinCoords) {
       pickingDistBadge.className = "tag tag-amber";
       pickingDistBadge.textContent = "Dotknij mapę";
-      pickingCoordsText.textContent = "Postaw pinezkę w promieniu 200 m od swojej pozycji i zatwierdź.";
+      pickingCoordsText.textContent = "--";
       pickingSimBtn.style.display = "none";
       confirmPinBtn.disabled = true;
       return;
@@ -698,10 +804,8 @@
     const dist = getDistanceMeters(userLocation.lat, userLocation.lng, draftPinCoords.lat, draftPinCoords.lng);
     const inRange = dist <= 200;
     pickingDistBadge.className = `tag ${inRange ? "tag-green" : "tag-red"}`;
-    pickingDistBadge.textContent = inRange ? `${dist} m — OK` : `${formatDist(dist)} — za daleko`;
-    pickingCoordsText.textContent = inRange
-      ? `Pinezka: ${draftPinCoords.lat.toFixed(5)} N, ${draftPinCoords.lng.toFixed(5)} E. Kliknij „Zatwierdź pinezkę”.`
-      : `Pinezka jest dalej niż 200 m od Ciebie (${formatDist(dist)}). Przestaw bliżej niebieskiego okręgu.`;
+    pickingDistBadge.textContent = inRange ? `${dist} m` : `${formatDist(dist)} (>200 m)`;
+    pickingCoordsText.textContent = `${draftPinCoords.lat.toFixed(5)} N, ${draftPinCoords.lng.toFixed(5)} E`;
     pickingSimBtn.style.display = inRange ? "none" : "inline-flex";
     confirmPinBtn.disabled = !inRange;
   }
@@ -761,7 +865,6 @@
     };
     renderUserPin();
     updatePickingPanel();
-    showToast("Podejście testowe: 45 m od pinezki");
   });
 
   confirmPinBtn.addEventListener("click", () => {
@@ -779,7 +882,7 @@
     if (!spot) return;
     gmapsTarget = spot;
     document.getElementById("gmaps-modal-text").innerHTML =
-      `Czy chcesz przejść do Google Maps i uruchomić nawigację do punktu <strong>${spot.city}</strong> (${spot.lat.toFixed(5)}, ${spot.lng.toFixed(5)})?`;
+      `Otworzyć trasę w Google Maps do <strong>${spot.city}</strong> (${spot.lat.toFixed(5)}, ${spot.lng.toFixed(5)})?`;
     gmapsModal.classList.add("open");
   };
 
@@ -827,7 +930,8 @@
       });
       const marker = L.marker([spot.lat, spot.lng], { icon }).addTo(polandMap);
 
-      const photosHtml = (spot.photos || [])
+      const spotPhotos = spot.photos || [];
+      const photosHtml = spotPhotos
         .slice(0, 2)
         .map((src) => `<img class="popup-img" src="${mediaToUrl(src)}" alt="Zdjęcie" />`)
         .join("");
@@ -835,10 +939,10 @@
       const popupHtml = `
         <div class="popup-box">
           <strong style="font-size:0.92rem;display:block;margin-bottom:4px;">${spot.city}</strong>
-          <div class="popup-gallery ${spot.photos.length < 2 ? "single" : ""}">${photosHtml}</div>
+          <div class="popup-gallery ${spotPhotos.length < 2 ? "single" : ""}">${photosHtml}</div>
           <div class="popup-meta">
-            <strong>Ostatnio widziano:</strong> <span style="color:#60a5fa;">${spot.lastSeen}</span><br/>
-            <strong>Odległość:</strong> <span style="color:${inRange ? "#4ade80" : "#f8fafc"};font-weight:700;">${formatDist(dist)}</span><br/>
+            <strong>Ostatnio:</strong> <span style="color:#60a5fa;">${spot.lastSeen}</span><br/>
+            <strong>Dystans:</strong> <span style="color:${inRange ? "#4ade80" : "#f8fafc"};font-weight:700;">${formatDist(dist)}</span><br/>
             <strong>Potwierdzenia:</strong> ${spot.confirmations}<br/>
             <strong>Zgłosił:</strong> ${spot.reporter}<br/>
             ${spot.desc}
@@ -848,7 +952,7 @@
             <button class="btn btn-ghost btn-xs" onclick="askGoogleMapsNavigation(${spot.id})">Nawiguj</button>
           </div>
           <button class="btn btn-amber btn-full btn-sm" onclick="window.JCBounty.openBountyFlow(${spot.id})">
-            Przyjmij zlecenie (100–180 ELO)
+            Przyjmij zlecenie
           </button>
         </div>
       `;
@@ -886,7 +990,7 @@
           <div class="spot-top">
             <div>
               <div class="spot-name">${spot.city}</div>
-              <div style="font-size:0.75rem;color:var(--muted);margin-top:2px;">Zgłosił: ${spot.reporter} | Ostatnio: ${spot.lastSeen}</div>
+              <div style="font-size:0.75rem;color:var(--muted);margin-top:2px;">${spot.reporter} • ${spot.lastSeen}</div>
             </div>
             <span class="tag ${inRange ? "tag-green" : "tag-blue"}">${formatDist(dist)}</span>
           </div>
@@ -897,7 +1001,7 @@
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button class="btn btn-ghost btn-xs" onclick="askGoogleMapsNavigation(${spot.id})">Nawiguj</button>
               <button class="btn btn-green btn-xs" onclick="openConfirmModal(${spot.id})">Potwierdź</button>
-              <button class="btn btn-amber btn-xs" onclick="window.JCBounty.openBountyFlow(${spot.id})">Przyjmij zlecenie</button>
+              <button class="btn btn-amber btn-xs" onclick="window.JCBounty.openBountyFlow(${spot.id})">Zlecenie</button>
             </div>
           </div>
         </div>
@@ -914,13 +1018,13 @@
     const listSpots = listSortMode === "newest" ? sortedByNewest : sortedByNearest;
     document.getElementById("spots-list-container").innerHTML = listSpots.length
       ? listSpots.map(buildSpotCard).join("")
-      : `<div class="stat-box" style="text-align:center;color:var(--muted);">Brak zatwierdzonych punktów.</div>`;
+      : `<div class="stat-box" style="text-align:center;color:var(--muted);">Brak punktów.</div>`;
 
     const homeSlice = sortedByNewest.slice(0, homeVisibleLimit);
-    document.getElementById("home-feed-count").textContent = `${homeSlice.length} z ${sortedByNewest.length}`;
+    document.getElementById("home-feed-count").textContent = `${homeSlice.length} / ${sortedByNewest.length}`;
     document.getElementById("home-recent-feed").innerHTML = homeSlice.length
       ? homeSlice.map(buildSpotCard).join("")
-      : `<div class="stat-box" style="text-align:center;color:var(--muted);">Brak punktów na mapie.</div>`;
+      : `<div class="stat-box" style="text-align:center;color:var(--muted);">Brak punktów.</div>`;
 
     const loadMoreWrap = document.getElementById("home-load-more-wrap");
     if (sortedByNewest.length > homeVisibleLimit) {
@@ -972,12 +1076,12 @@
       })
       .join("");
 
-    const myKey = currentUser ? currentUser.username.toLowerCase() : "";
+    const myKey = currentUser ? sanitizeKey(currentUser.username) : "";
     listEl.innerHTML = players
       .map((u, idx) => {
         const elo = getUserElo(u);
         const rank = getRankInfo(elo).current;
-        const isMe = u.username.toLowerCase() === myKey;
+        const isMe = sanitizeKey(u.username) === myKey;
         return `
           <div class="ranking-row ${isMe ? "is-me" : ""}">
             <div class="ranking-pos">#${idx + 1}</div>
@@ -1006,40 +1110,39 @@
   function renderChallengesUI() {
     const container = document.getElementById("challenges-list-container");
     if (challenges.length === 0) {
-      container.innerHTML = `<div class="stat-box" style="text-align:center;color:var(--muted);">Brak przesłanych wyzwań. Przyjmij zlecenie z mapy, aby dodać pierwsze.</div>`;
+      container.innerHTML = `<div class="stat-box" style="text-align:center;color:var(--muted);">Brak wyzwań.</div>`;
       return;
     }
 
     container.innerHTML = challenges
       .map((ch) => {
-        const total = ch.yesCount + ch.noCount;
-        const pct = total > 0 ? Math.round((ch.yesCount / total) * 100) : 0;
+        const total = (ch.yesCount || 0) + (ch.noCount || 0);
+        const pct = total > 0 ? Math.round(((ch.yesCount || 0) / total) * 100) : 0;
         const reward = ch.rewardElo || 150;
-        const userKey = currentUser ? currentUser.username.toLowerCase() : null;
+        const userKey = currentUser ? sanitizeKey(currentUser.username) : null;
         const myVote = userKey && ch.voters ? ch.voters[userKey] : null;
         const isAdmin = currentUser && currentUser.role === "admin";
 
         let statusTag = `<span class="tag tag-amber">+${reward} ELO</span>`;
-        if (ch.status === "approved") statusTag = `<span class="tag tag-green">Zaliczone (+${reward} ELO)</span>`;
+        if (ch.status === "approved") statusTag = `<span class="tag tag-green">Zaliczone</span>`;
         if (ch.status === "rejected") statusTag = `<span class="tag tag-red">Odrzucone</span>`;
 
         let mediaHtml = "";
         if (ch.video) mediaHtml += `<video controls playsinline src="${mediaToUrl(ch.video)}"></video>`;
         if (ch.audio) mediaHtml += `<audio controls src="${mediaToUrl(ch.audio)}"></audio>`;
-        if (ch.photo) mediaHtml += `<img src="${mediaToUrl(ch.photo)}" alt="Dowód zadania" />`;
+        if (ch.photo) mediaHtml += `<img src="${mediaToUrl(ch.photo)}" alt="Dowód" />`;
 
         const votingControls =
           ch.status === "voting"
             ? `
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;">
             <button class="btn ${myVote === "yes" ? "btn-green" : "btn-ghost"} btn-sm" onclick="voteChallenge(${ch.id}, 'yes')" ${myVote ? "disabled" : ""}>
-              Wykonane dobrze (${ch.yesCount})
+              Tak (${ch.yesCount || 0})
             </button>
             <button class="btn ${myVote === "no" ? "btn-danger" : "btn-ghost"} btn-sm" onclick="voteChallenge(${ch.id}, 'no')" ${myVote ? "disabled" : ""}>
-              Nie zaliczone (${ch.noCount})
+              Nie (${ch.noCount || 0})
             </button>
           </div>
-          ${myVote ? `<div style="font-size:0.73rem;color:var(--muted);margin-top:6px;text-align:center;">Twój głos został zapisany</div>` : ""}
         `
             : "";
 
@@ -1047,8 +1150,8 @@
           ch.status === "voting" && isAdmin
             ? `
           <div style="display:flex;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
-            <button class="btn btn-green btn-xs" style="flex:1;" onclick="adminApproveChallenge(${ch.id})">Admin: Zatwierdź (+${reward} ELO)</button>
-            <button class="btn btn-danger btn-xs" style="flex:1;" onclick="adminRejectChallenge(${ch.id})">Admin: Odrzuć</button>
+            <button class="btn btn-green btn-xs" style="flex:1;" onclick="adminApproveChallenge(${ch.id})">Zatwierdź (+${reward})</button>
+            <button class="btn btn-danger btn-xs" style="flex:1;" onclick="adminRejectChallenge(${ch.id})">Odrzuć</button>
           </div>
         `
             : "";
@@ -1058,7 +1161,7 @@
             <div class="spot-top">
               <div>
                 <div class="spot-name">Anonimowy Łowca ${ch.anonCode}</div>
-                <div style="font-size:0.75rem;color:var(--muted);margin-top:2px;">${ch.spotCity} | ${ch.createdAt}</div>
+                <div style="font-size:0.75rem;color:var(--muted);margin-top:2px;">${ch.spotCity} • ${ch.createdAt}</div>
               </div>
               ${statusTag}
             </div>
@@ -1071,8 +1174,8 @@
             <div class="challenge-media-wrap">${mediaHtml}</div>
 
             <div style="display:flex;justify-content:space-between;font-size:0.75rem;color:#a1a1aa;margin-top:6px;">
-              <span>Głosów: <strong style="color:var(--text);">${total}</strong> (wymagane &gt;10)</span>
-              <span>Na Tak: <strong style="color:${pct >= 70 ? "#4ade80" : "var(--text)"};">${pct}%</strong> (min. 70%)</span>
+              <span>Głosów: <strong style="color:var(--text);">${total}</strong></span>
+              <span>Tak: <strong style="color:${pct >= 70 ? "#4ade80" : "var(--text)"};">${pct}%</strong></span>
             </div>
             <div class="vote-bar-bg">
               <div class="vote-bar-fill" style="width:${pct}%"></div>
@@ -1086,46 +1189,49 @@
       .join("");
   }
 
-  function awardChallengeAuthor(ch) {
+  async function awardChallengeAuthor(ch) {
     const reward = ch.rewardElo || 150;
-    const key = (ch.authorUsername || "").toLowerCase();
+    const key = sanitizeKey(ch.authorUsername);
     if (usersDB[key]) {
       setUserElo(usersDB[key], getUserElo(usersDB[key]) + reward);
       usersDB[key].missions = (usersDB[key].missions || 0) + 1;
-      if (currentUser && currentUser.username.toLowerCase() === key) {
+      await saveUserRecord(key, usersDB[key]);
+      if (currentUser && sanitizeKey(currentUser.username) === key) {
         currentUser = { ...usersDB[key] };
+        await persistSession();
       }
     }
   }
 
   window.voteChallenge = async function (challengeId, choice) {
-    if (!requireLogin("głosować na wyzwania")) return;
+    if (!requireLogin("głosować")) return;
     const ch = challenges.find((c) => c.id === challengeId);
     if (!ch || ch.status !== "voting") return;
-    const key = currentUser.username.toLowerCase();
+    const key = sanitizeKey(currentUser.username);
     if (!ch.voters) ch.voters = {};
     if (ch.voters[key]) {
-      showToast("Już oddałeś głos na to wyzwanie");
+      showToast("Już zagłosowano");
       return;
     }
 
     ch.voters[key] = choice;
-    if (choice === "yes") ch.yesCount += 1;
-    else ch.noCount += 1;
+    if (choice === "yes") ch.yesCount = (ch.yesCount || 0) + 1;
+    else ch.noCount = (ch.noCount || 0) + 1;
 
-    const total = ch.yesCount + ch.noCount;
-    const ratio = total > 0 ? ch.yesCount / total : 0;
+    const total = (ch.yesCount || 0) + (ch.noCount || 0);
+    const ratio = total > 0 ? (ch.yesCount || 0) / total : 0;
 
     if (total > 10 && ratio >= 0.7) {
       const reward = ch.rewardElo || 150;
       ch.status = "approved";
-      awardChallengeAuthor(ch);
-      showToast(`Próg przekroczony — przyznano +${reward} ELO`);
+      await saveChallengeRecord(ch);
+      await awardChallengeAuthor(ch);
+      showToast(`Zaliczone (+${reward} ELO)`);
     } else {
-      showToast("Głos został zapisany");
+      await saveChallengeRecord(ch);
+      showToast("Głos zapisany");
     }
 
-    await persistAll();
     renderAllUI();
   };
 
@@ -1135,10 +1241,10 @@
     if (!ch || ch.status !== "voting") return;
     const reward = ch.rewardElo || 150;
     ch.status = "approved";
-    awardChallengeAuthor(ch);
-    await persistAll();
+    await saveChallengeRecord(ch);
+    await awardChallengeAuthor(ch);
     renderAllUI();
-    showToast(`Admin zatwierdził wyzwanie (+${reward} ELO dla autora)`);
+    showToast(`Zatwierdzono (+${reward} ELO)`);
   };
 
   window.adminRejectChallenge = async function (challengeId) {
@@ -1146,29 +1252,28 @@
     const ch = challenges.find((c) => c.id === challengeId);
     if (!ch || ch.status !== "voting") return;
     ch.status = "rejected";
-    await persistAll();
+    await saveChallengeRecord(ch);
     renderAllUI();
-    showToast("Admin odrzucił wyzwanie");
+    showToast("Odrzucono");
   };
 
   async function applyMissionPenalty(username, penaltyAmount = 150) {
-    const key = (username || (currentUser && currentUser.username) || "").toLowerCase();
+    const key = sanitizeKey(username || (currentUser && currentUser.username));
     if (key && usersDB[key]) {
       const oldRank = getRankInfo(getUserElo(usersDB[key])).current.name;
       setUserElo(usersDB[key], getUserElo(usersDB[key]) - penaltyAmount);
       const newRank = getRankInfo(getUserElo(usersDB[key])).current.name;
-      if (currentUser && currentUser.username.toLowerCase() === key) {
+      await saveUserRecord(key, usersDB[key]);
+      if (currentUser && sanitizeKey(currentUser.username) === key) {
         currentUser = { ...usersDB[key] };
+        await persistSession();
       }
-      await persistAll();
       renderAllUI();
       if (oldRank !== newRank) {
-        showToast(`Czas minął: -${penaltyAmount} ELO. Spadek rangi na: ${newRank}`);
+        showToast(`Czas minął: -${penaltyAmount} ELO (${newRank})`);
       } else {
-        showToast(`Czas minął — straciłeś ${penaltyAmount} ELO`);
+        showToast(`Czas minął: -${penaltyAmount} ELO`);
       }
-    } else {
-      showToast("Czas 20 minut na zlecenie minął");
     }
   }
 
@@ -1247,9 +1352,10 @@
             item.name;
           const state = addr.state || "";
           const county = addr.county || "";
-          const regionStr = state && county && !county.toLowerCase().includes(placeName.toLowerCase())
-            ? `${county}, ${state}`
-            : state || county || "Polska";
+          const regionStr =
+            state && county && !county.toLowerCase().includes(placeName.toLowerCase())
+              ? `${county}, ${state}`
+              : state || county || "Polska";
           pushUnique(placeName, regionStr);
         });
 
@@ -1270,7 +1376,7 @@
         return;
       }
 
-      renderList(localMatches, "Szukanie w bazie miejscowości Polski...");
+      renderList(localMatches, "Szukanie...");
       clearTimeout(debounceTimer);
       const reqId = ++activeReqId;
       debounceTimer = setTimeout(() => {
@@ -1309,24 +1415,25 @@
 
   loginForm.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const id = document.getElementById("login-identifier").value.trim().toLowerCase();
+    const rawId = document.getElementById("login-identifier").value.trim().toLowerCase();
     const pw = document.getElementById("login-password").value.trim();
-    if (!id || !pw) return;
+    if (!rawId || !pw) return;
 
-    let record = usersDB[id];
+    let record = usersDB[sanitizeKey(rawId)];
     if (!record) {
-      record = Object.values(usersDB).find((u) => (u.email || "").toLowerCase() === id);
+      record = Object.values(usersDB).find((u) => (u.email || "").toLowerCase() === rawId);
     }
     if (!record || record.password !== pw) {
-      showToast("Błędny login, e-mail lub hasło");
+      showToast("Błędne dane logowania");
       return;
     }
 
     currentUser = { ...record };
-    await persistAll();
+    await persistSession();
+    subscribeUserActiveMission();
     document.getElementById("login-identifier").value = "";
     document.getElementById("login-password").value = "";
-    showToast(record.role === "admin" ? "Zalogowano jako Administrator" : `Zalogowano jako ${record.username}`);
+    showToast(`Zalogowano: ${record.username}`);
     renderAllUI();
     animateProfileStats();
   });
@@ -1337,6 +1444,7 @@
   const regUsername = document.getElementById("reg-username");
   const regPassword = document.getElementById("reg-password");
   const regPasswordConfirm = document.getElementById("reg-password-confirm");
+  const regAcceptPrivacy = document.getElementById("reg-accept-privacy");
   const regPrevBtn = document.getElementById("reg-prev-btn");
   const regNextBtn = document.getElementById("reg-next-btn");
 
@@ -1367,17 +1475,17 @@
       const nickVal = regUsername.value.trim();
       const errEl = document.getElementById("reg-step1-error");
       const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal);
-      const nickOk = nickVal.length >= 3 && /^[a-zA-Z0-9_.-]+$/.test(nickVal);
-      const nickTaken = Boolean(usersDB[nickVal.toLowerCase()]);
+      const nickOk = nickVal.length >= 3 && /^[a-zA-Z0-9_-]+$/.test(nickVal);
+      const nickTaken = Boolean(usersDB[sanitizeKey(nickVal)]);
       const emailTaken = Object.values(usersDB).some(
         (u) => (u.email || "").toLowerCase() === emailVal.toLowerCase()
       );
 
       let err = "";
-      if (emailVal && !emailOk) err = "Podaj poprawny adres e-mail.";
-      else if (emailTaken) err = "Ten adres e-mail ma już konto.";
-      else if (nickVal && !nickOk) err = "Nick: min. 3 znaki (litery, cyfry, _ . -).";
-      else if (nickTaken) err = "Ten nick jest już zajęty.";
+      if (emailVal && !emailOk) err = "Niepoprawny adres e-mail.";
+      else if (emailTaken) err = "E-mail jest już zajęty.";
+      else if (nickVal && !nickOk) err = "Nick: min. 3 znaki (litery, cyfry, _ -).";
+      else if (nickTaken) err = "Nick jest już zajęty.";
       errEl.textContent = err;
 
       regNextBtn.disabled = !(emailOk && nickOk && !nickTaken && !emailTaken);
@@ -1400,7 +1508,7 @@
       lbl.textContent = `Siła hasła: ${labels[score]}`;
 
       let err = "";
-      if (pw && pw.length < 6) err = "Hasło musi mieć minimum 6 znaków.";
+      if (pw && pw.length < 6) err = "Minimum 6 znaków.";
       else if (pw2 && pw !== pw2) err = "Hasła nie są identyczne.";
       errEl.textContent = err;
 
@@ -1410,18 +1518,19 @@
     if (regStep === 3) {
       const pill = document.getElementById("reg-selected-city");
       if (regSelectedCity) {
-        pill.textContent = `Wybrana lokalizacja: ${regSelectedCity.name} (${regSelectedCity.region})`;
+        pill.textContent = `${regSelectedCity.name} (${regSelectedCity.region})`;
         pill.style.display = "block";
       } else {
         pill.style.display = "none";
       }
-      regNextBtn.disabled = !regSelectedCity;
+      regNextBtn.disabled = !(regSelectedCity && regAcceptPrivacy.checked);
     }
   }
 
   [regEmail, regUsername, regPassword, regPasswordConfirm].forEach((el) => {
     el.addEventListener("input", updateRegWizardUI);
   });
+  regAcceptPrivacy.addEventListener("change", updateRegWizardUI);
 
   setupCitySearch(
     document.getElementById("reg-city-search"),
@@ -1449,7 +1558,7 @@
     const username = regUsername.value.trim();
     const email = regEmail.value.trim();
     const password = regPassword.value;
-    const key = username.toLowerCase();
+    const key = sanitizeKey(username);
 
     const newUser = {
       username,
@@ -1465,9 +1574,10 @@
       homeCity: regSelectedCity ? regSelectedCity.name : "Poznań"
     };
 
-    usersDB[key] = newUser;
+    await saveUserRecord(key, newUser);
     currentUser = { ...newUser };
-    await persistAll();
+    await persistSession();
+    subscribeUserActiveMission();
 
     regStep = 1;
     regSelectedCity = null;
@@ -1475,16 +1585,21 @@
     regUsername.value = "";
     regPassword.value = "";
     regPasswordConfirm.value = "";
+    regAcceptPrivacy.checked = false;
     document.getElementById("reg-city-search").value = "";
 
-    showToast(`Konto utworzone. Witaj, ${username} (+100 ELO na start)`);
+    showToast(`Witaj, ${username} (+100 ELO)`);
     renderAllUI();
     animateProfileStats();
   });
 
   document.getElementById("logout-btn").addEventListener("click", async () => {
     currentUser = null;
-    await persistAll();
+    if (unsubMission) {
+      unsubMission();
+      unsubMission = null;
+    }
+    await persistSession();
     showToast("Wylogowano");
     renderAllUI();
   });
@@ -1502,7 +1617,7 @@
   let cropOffsetX = 0;
   let cropOffsetY = 0;
   let isDraggingCrop = false;
-  let cropDragStart = { x: 0, y: 0 };
+  let cropDragStart = { x: 0, y: 0, ratio: 1 };
 
   function clampCropOffsets() {
     if (!cropImage) return;
@@ -1591,15 +1706,15 @@
     out.width = 256;
     out.height = 256;
     out.getContext("2d").drawImage(cropCanvas, 0, 0, 280, 280, 0, 0, 256, 256);
-    const dataUrl = out.toDataURL("image/jpeg", 0.86);
+    const dataUrl = out.toDataURL("image/jpeg", 0.84);
 
-    const key = currentUser.username.toLowerCase();
+    const key = sanitizeKey(currentUser.username);
     currentUser.avatar = dataUrl;
-    if (usersDB[key]) usersDB[key].avatar = dataUrl;
-    await persistAll();
+    await saveUserRecord(key, { ...(usersDB[key] || currentUser), avatar: dataUrl });
+    await persistSession();
     cropModal.classList.remove("open");
     renderAllUI();
-    showToast("Avatar został zapisany");
+    showToast("Zapisano avatar");
   });
 
   const bioEditorWrap = document.getElementById("bio-editor-wrap");
@@ -1621,10 +1736,10 @@
   document.getElementById("save-bio-btn").addEventListener("click", async () => {
     if (!currentUser) return;
     const text = bioInput.value.trim();
-    const key = currentUser.username.toLowerCase();
+    const key = sanitizeKey(currentUser.username);
     currentUser.bio = text;
-    if (usersDB[key]) usersDB[key].bio = text;
-    await persistAll();
+    await saveUserRecord(key, { ...(usersDB[key] || currentUser), bio: text });
+    await persistSession();
     bioEditorWrap.style.display = "none";
     renderAllUI();
     showToast("Zapisano bio");
@@ -1646,13 +1761,13 @@
     document.getElementById("profile-city-results"),
     async (chosen) => {
       if (!currentUser) return;
-      const key = currentUser.username.toLowerCase();
+      const key = sanitizeKey(currentUser.username);
       currentUser.homeCity = chosen.name;
-      if (usersDB[key]) usersDB[key].homeCity = chosen.name;
-      await persistAll();
+      await saveUserRecord(key, { ...(usersDB[key] || currentUser), homeCity: chosen.name });
+      await persistSession();
       cityEditorWrap.style.display = "none";
       renderAllUI();
-      showToast(`Lokalizacja główna: ${chosen.name}`);
+      showToast(`Lokalizacja: ${chosen.name}`);
     }
   );
 
@@ -1663,6 +1778,12 @@
     const adminSec = document.getElementById("admin-section");
     const homePill = document.getElementById("home-user-pill");
     const navBadge = document.getElementById("profile-nav-badge");
+    const syncPill = document.getElementById("firebase-sync-pill");
+
+    if (syncPill) {
+      syncPill.textContent = fbEnabled() ? "Firebase Online" : "Tryb lokalny";
+      syncPill.classList.toggle("online", fbEnabled());
+    }
 
     if (!currentUser) {
       authSec.style.display = "block";
@@ -1673,7 +1794,7 @@
       return;
     }
 
-    const key = currentUser.username.toLowerCase();
+    const key = sanitizeKey(currentUser.username);
     if (usersDB[key]) currentUser = { ...usersDB[key] };
 
     authSec.style.display = "none";
@@ -1684,9 +1805,8 @@
     document.getElementById("profile-username").textContent = currentUser.username;
     document.getElementById("profile-role-tag").textContent = currentUser.role === "admin" ? "ADMIN" : "ŁOWCA";
     document.getElementById("profile-email-display").textContent = currentUser.email || "";
-    document.getElementById("profile-home-city").textContent = currentUser.homeCity || "Nie wybrano miasta";
-    document.getElementById("profile-bio-display").textContent =
-      currentUser.bio || "Brak opisu bio. Kliknij „Edytuj bio”, aby coś dodać.";
+    document.getElementById("profile-home-city").textContent = currentUser.homeCity || "Nie wybrano";
+    document.getElementById("profile-bio-display").textContent = currentUser.bio || "Brak bio.";
 
     const eloVal = getUserElo(currentUser);
     const rankInfo = getRankInfo(eloVal);
@@ -1725,7 +1845,7 @@
 
       const queueEl = document.getElementById("admin-queue-list");
       if (pendingSpots.length === 0) {
-        queueEl.innerHTML = `<div style="font-size:0.84rem;color:var(--muted);padding:10px 0;">Brak zgłoszeń w kolejce.</div>`;
+        queueEl.innerHTML = `<div style="font-size:0.84rem;color:var(--muted);padding:10px 0;">Kolejka pusta.</div>`;
       } else {
         queueEl.innerHTML = pendingSpots
           .map((spot) => {
@@ -1735,14 +1855,14 @@
                 <div class="spot-top">
                   <div>
                     <div class="spot-name">${spot.city}</div>
-                    <div style="font-size:0.75rem;color:var(--muted);">Autor: ${spot.reporter} | GPS: ${spot.lat}, ${spot.lng}</div>
+                    <div style="font-size:0.75rem;color:var(--muted);">${spot.reporter} • ${spot.lat}, ${spot.lng}</div>
                   </div>
-                  <span class="tag tag-amber">${spot.photos.length} zdjęcia</span>
+                  <span class="tag tag-amber">${(spot.photos || []).length} zdj.</span>
                 </div>
                 <div style="font-size:0.82rem;color:#d4d4d8;margin-bottom:6px;">${spot.desc}</div>
                 <div class="spot-photos-row">${pics}</div>
                 <div style="display:flex;gap:8px;margin-top:12px;">
-                  <button class="btn btn-green btn-sm" style="flex:1;" onclick="adminApproveSpot(${spot.id})">Zatwierdź (+100 ELO)</button>
+                  <button class="btn btn-green btn-sm" style="flex:1;" onclick="adminApproveSpot(${spot.id})">Zatwierdź (+100)</button>
                   <button class="btn btn-danger btn-sm" style="flex:1;" onclick="adminRejectSpot(${spot.id})">Odrzuć</button>
                 </div>
               </div>
@@ -1761,34 +1881,35 @@
     const spot = spots.find((s) => s.id === id);
     if (!spot) return;
     spot.status = "verified";
-    spot.lastSeen = "Właśnie zatwierdzono";
+    spot.lastSeen = "Przed chwilą";
     spot.createdAtTs = Date.now();
+    await saveSpotRecord(spot);
 
-    const authorKey = (spot.reporter || "").toLowerCase();
+    const authorKey = sanitizeKey(spot.reporter);
     if (usersDB[authorKey]) {
       setUserElo(usersDB[authorKey], getUserElo(usersDB[authorKey]) + 100);
       usersDB[authorKey].reports = (usersDB[authorKey].reports || 0) + 1;
-      if (currentUser.username.toLowerCase() === authorKey) {
+      await saveUserRecord(authorKey, usersDB[authorKey]);
+      if (sanitizeKey(currentUser.username) === authorKey) {
         currentUser = { ...usersDB[authorKey] };
+        await persistSession();
       }
     }
 
-    await persistAll();
     renderAllUI();
-    showToast(`Zatwierdzono na mapę. Autor (${spot.reporter}) otrzymał +100 ELO`);
+    showToast(`Zatwierdzono (+100 ELO dla ${spot.reporter})`);
   };
 
   window.adminRejectSpot = async function (id) {
     if (!currentUser || currentUser.role !== "admin") return;
-    spots = spots.filter((s) => s.id !== id);
-    await persistAll();
+    await removeSpotRecord(id);
     renderAllUI();
-    showToast("Zgłoszenie odrzucone");
+    showToast("Odrzucono");
   };
 
   function requireLogin(actionText) {
     if (!currentUser) {
-      showToast(`Zaloguj się lub załóż konto, aby ${actionText}`);
+      showToast(`Zaloguj się, aby ${actionText}`);
       switchTab("screen-profile");
       return false;
     }
@@ -1815,7 +1936,7 @@
     document.getElementById("wiz-city").value = "";
     document.getElementById("wiz-desc").value = "";
     document.getElementById("wiz-coords-pill").textContent =
-      `Pinezka zatwierdzona: ${coords.lat.toFixed(5)} N, ${coords.lng.toFixed(5)} E`;
+      `${coords.lat.toFixed(5)} N, ${coords.lng.toFixed(5)} E`;
     updateWizardUI();
     wizardModal.classList.add("open");
   }
@@ -1826,7 +1947,7 @@
   document.getElementById("home-goto-map-btn").addEventListener("click", () => switchTab("screen-map"));
 
   function updateWizardUI() {
-    document.getElementById("wizard-step-label").textContent = `Krok ${wizardStep} z 3`;
+    document.getElementById("wizard-step-label").textContent = `${wizardStep} / 3`;
     for (let i = 1; i <= 3; i++) {
       document.getElementById(`wstep-${i}`).classList.toggle("active", i === wizardStep);
       const bar = document.getElementById(`wbar-${i}`);
@@ -1835,7 +1956,7 @@
     }
 
     wizPrevBtn.textContent = wizardStep === 1 ? "Anuluj" : "Wstecz";
-    wizNextBtn.textContent = wizardStep === 3 ? "Wyślij do admina" : "Dalej";
+    wizNextBtn.textContent = wizardStep === 3 ? "Wyślij" : "Dalej";
 
     if (wizardStep === 1) {
       const valid =
@@ -1846,7 +1967,7 @@
 
     if (wizardStep === 2) {
       const count = draftReport.photos.length;
-      document.getElementById("wiz-photo-counter").textContent = `Dodano: ${count} / 2 wymaganych`;
+      document.getElementById("wiz-photo-counter").textContent = `${count} / 2`;
       document.getElementById("wiz-photo-preview").innerHTML = draftReport.photos
         .map(
           (src, idx) => `
@@ -1866,7 +1987,7 @@
       document.getElementById("wiz-summary-box").innerHTML = `
         <div style="font-weight:700;margin-bottom:4px;">${draftReport.city}</div>
         <div style="font-size:0.8rem;color:#d4d4d8;margin-bottom:6px;">${draftReport.desc}</div>
-        <div style="font-size:0.74rem;color:var(--muted);">GPS: ${draftReport.lat.toFixed(5)}, ${draftReport.lng.toFixed(5)} | Zdjęć: ${draftReport.photos.length}</div>
+        <div style="font-size:0.74rem;color:var(--muted);">${draftReport.lat.toFixed(5)}, ${draftReport.lng.toFixed(5)} • ${draftReport.photos.length} zdj.</div>
       `;
       document.getElementById("wiz-summary-photos").innerHTML = draftReport.photos
         .map((src) => `<div class="photo-thumb"><img src="${src}" alt="Podsumowanie" /></div>`)
@@ -1910,7 +2031,7 @@
       wizardStep += 1;
       updateWizardUI();
     } else {
-      spots.unshift({
+      await saveSpotRecord({
         id: Date.now(),
         city: draftReport.city,
         lat: draftReport.lat,
@@ -1923,10 +2044,9 @@
         desc: draftReport.desc,
         photos: [...draftReport.photos]
       });
-      await persistAll();
       wizardModal.classList.remove("open");
       renderAllUI();
-      showToast("Wysłano do admina (+100 ELO po zatwierdzeniu)");
+      showToast("Wysłano do weryfikacji");
     }
   });
 
@@ -1951,13 +2071,13 @@
 
     confirmDistBox.className = `distance-alert ${inRange ? "ok" : "bad"}`;
     confirmDistBox.innerHTML = inRange
-      ? `<strong>W zasięgu: ${dist} m</strong><br/>Zaznacz przycisk poniżej i dodaj zdjęcie.`
-      : `<strong>Za daleko: ${formatDist(dist)}</strong><br/>Musisz być maksymalnie 200 m od punktu.`;
+      ? `<strong>W zasięgu: ${dist} m</strong>`
+      : `<strong>Za daleko: ${formatDist(dist)}</strong>`;
     confirmSimBtn.style.display = inRange ? "none" : "inline-flex";
 
     confirmCircleBtn.classList.toggle("checked", confirmChecked);
     confirmCircleLabel.style.color = confirmChecked ? "#4ade80" : "var(--muted)";
-    confirmCircleLabel.textContent = confirmChecked ? "Obecność zaznaczona" : "Dotknij, aby potwierdzić obecność";
+    confirmCircleLabel.textContent = confirmChecked ? "Potwierdzono" : "Potwierdź";
 
     confirmSubmitBtn.disabled = !(inRange && confirmChecked && confirmPhotoData);
   }
@@ -2001,7 +2121,7 @@
     const file = e.target.files && e.target.files[0];
     if (!file) return;
     confirmPhotoData = await compressImageFile(file);
-    document.getElementById("confirm-photo-status").textContent = "Zdjęcie załadowane";
+    document.getElementById("confirm-photo-status").textContent = "Dodano";
     document.getElementById("confirm-photo-preview").src = confirmPhotoData;
     document.getElementById("confirm-photo-preview-wrap").style.display = "block";
     updateConfirmUI();
@@ -2017,22 +2137,25 @@
 
     spot.lastSeen = "Przed chwilą";
     spot.createdAtTs = Date.now();
-    spot.confirmations += 1;
+    spot.confirmations = (spot.confirmations || 0) + 1;
+    spot.photos = spot.photos || [];
     spot.photos.unshift(confirmPhotoData);
     if (spot.photos.length > 4) spot.photos.pop();
+    await saveSpotRecord(spot);
 
-    const key = currentUser.username.toLowerCase();
+    const key = sanitizeKey(currentUser.username);
     if (usersDB[key]) {
       usersDB[key].confirms = (usersDB[key].confirms || 0) + 1;
       setUserElo(usersDB[key], getUserElo(usersDB[key]) + 25);
+      await saveUserRecord(key, usersDB[key]);
       currentUser = { ...usersDB[key] };
+      await persistSession();
     }
 
-    await persistAll();
     confirmModal.classList.remove("open");
     renderAllUI();
     if (markersById[spot.id]) markersById[spot.id].openPopup();
-    showToast("Potwierdzono obecność (+25 ELO)");
+    showToast("Potwierdzono (+25 ELO)");
   });
 
   window.JCApp = {
@@ -2040,16 +2163,9 @@
     getSpots: () => spots,
     getChallenges: () => challenges,
     getActiveMission: () => activeMission,
-    setActiveMission: async (mission) => {
-      activeMission = mission;
-      await persistAll();
-    },
-    addChallenge: async (ch) => {
-      challenges.unshift(ch);
-      await persistAll();
-    },
+    setActiveMission: saveActiveMissionRecord,
+    addChallenge: saveChallengeRecord,
     applyMissionPenalty,
-    persistAll,
     renderAllUI,
     switchTab,
     showToast,
@@ -2058,6 +2174,47 @@
     compressImageFile,
     makeMockPhoto
   };
+
+  async function initFirebaseSync() {
+    const remoteUsers = await window.JCFirebase.get("users");
+    if (!remoteUsers) {
+      await window.JCFirebase.set("users", DEFAULT_USERS);
+      await window.JCFirebase.set("spots", arrayToIdMap(DEFAULT_SPOTS));
+      await window.JCFirebase.set("challenges", arrayToIdMap(DEFAULT_CHALLENGES));
+    }
+
+    window.JCFirebase.subscribe("users", (val) => {
+      if (!val) return;
+      usersDB = val;
+      if (!usersDB.admin) usersDB.admin = DEFAULT_USERS.admin;
+      dbSet("users", usersDB);
+      if (currentUser) {
+        const k = sanitizeKey(currentUser.username);
+        if (usersDB[k]) currentUser = { ...usersDB[k] };
+      }
+      renderAllUI();
+    });
+
+    window.JCFirebase.subscribe("spots", (val) => {
+      spots = mapToSortedArray(val).map((s) => ({
+        ...s,
+        photos: s.photos || []
+      }));
+      dbSet("spots", spots);
+      renderAllUI();
+    });
+
+    window.JCFirebase.subscribe("challenges", (val) => {
+      challenges = mapToSortedArray(val).map((c) => ({
+        ...c,
+        voters: c.voters || {}
+      }));
+      dbSet("challenges", challenges);
+      renderAllUI();
+    });
+
+    subscribeUserActiveMission();
+  }
 
   async function initApp() {
     usersDB = await dbGet("users", DEFAULT_USERS);
@@ -2075,6 +2232,10 @@
     renderUserPin();
     renderAllUI();
     if (window.JCBounty) window.JCBounty.init();
+
+    if (fbEnabled()) {
+      await initFirebaseSync();
+    }
   }
 
   initApp();

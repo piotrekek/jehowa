@@ -28,7 +28,6 @@
         <div class="loc-radar-core"></div>
       </div>
       <h1 class="loc-gate-title">Pobieranie lokalizacji</h1>
-      <p class="loc-gate-sub">Zezwól przeglądarce na dostęp do GPS, aby uruchomić intro i radar rewiru.</p>
     </div>
 
     <div class="loc-gate-card hidden" id="loc-gate-denied">
@@ -40,7 +39,6 @@
       </div>
       <h1 class="loc-gate-title">Brak dostępu do lokalizacji</h1>
       <p class="loc-gate-denied-msg">Nie udzieliłeś zgody na lokalizację, więc jehowy przechodzą niezłapani.</p>
-      <p class="loc-gate-hint">Odblokuj uprawnienia lokalizacji w ustawieniach przeglądarki i spróbuj ponownie.</p>
       <button type="button" class="btn btn-primary" id="loc-retry-btn">Spróbuj ponownie</button>
     </div>
   </div>
@@ -114,10 +112,10 @@
 
       <div id="picking-panel" class="picking-panel">
         <div class="picking-panel-top">
-          <div class="picking-title">Wskaż punkt na mapie</div>
+          <div class="picking-title">Pinezka na mapie</div>
           <span class="tag tag-amber" id="picking-dist-badge">Dotknij mapę</span>
         </div>
-        <div class="picking-sub" id="picking-coords-text">Postaw pinezkę w promieniu 200 m od swojej pozycji i zatwierdź.</div>
+        <div class="picking-sub" id="picking-coords-text">--</div>
         <div class="picking-actions">
           <button type="button" class="btn btn-ghost btn-sm" id="cancel-pick-btn">Anuluj</button>
           <button type="button" class="btn btn-ghost btn-sm btn-test-inline" id="picking-sim-btn" style="display:none;">Podejdź (PC)</button>
@@ -166,11 +164,7 @@
       <div class="page-wrap">
         <div class="header-row">
           <div class="app-logo">WYZWANIA <span>SPOŁECZNOŚCI</span></div>
-          <span class="pill-badge">&gt;10 głosów i 70% Tak</span>
         </div>
-        <p class="page-intro">
-          Obejrzyj wideo lub odsłuchaj głosówkę, sprawdź treść zadania i zagłosuj. Autorzy są anonimowi i po zaliczeniu otrzymują wylosowane ELO.
-        </p>
         <div id="challenges-list-container"></div>
       </div>
     </section>
@@ -190,7 +184,10 @@
       <div class="page-wrap">
         <div class="header-row">
           <div class="app-logo">PROFIL <span>ŁOWCY</span></div>
-          <button class="btn btn-danger btn-sm" id="logout-btn" style="display:none;">Wyloguj</button>
+          <div class="header-right-group">
+            <span class="sync-pill" id="firebase-sync-pill">Lokalnie</span>
+            <button class="btn btn-danger btn-sm" id="logout-btn" style="display:none;">Wyloguj</button>
+          </div>
         </div>
 
         <div id="auth-section" class="auth-card">
@@ -202,11 +199,11 @@
           <form id="login-form">
             <div class="field">
               <label>Login lub adres e-mail</label>
-              <input type="text" id="login-identifier" placeholder="np. gracz123 lub admin" required />
+              <input type="text" id="login-identifier" placeholder="Login lub e-mail" required />
             </div>
             <div class="field">
               <label>Hasło</label>
-              <input type="password" id="login-password" placeholder="Wpisz hasło" required />
+              <input type="password" id="login-password" placeholder="Hasło" required />
             </div>
             <button type="submit" class="btn btn-primary btn-full">Zaloguj się</button>
           </form>
@@ -229,16 +226,16 @@
                 <input type="email" id="reg-email" placeholder="twoj@email.pl" autocomplete="email" />
               </div>
               <div class="field">
-                <label>Nazwa użytkownika (nick)</label>
-                <input type="text" id="reg-username" placeholder="min. 3 znaki, np. NocnyZwiad" maxlength="24" />
+                <label>Nazwa użytkownika</label>
+                <input type="text" id="reg-username" placeholder="min. 3 znaki" maxlength="24" />
               </div>
               <div class="field-hint" id="reg-step1-error"></div>
             </div>
 
             <div class="wizard-step" id="rstep-2">
               <div class="field">
-                <label>Hasło (minimum 6 znaków)</label>
-                <input type="password" id="reg-password" placeholder="Wpisz silne hasło" />
+                <label>Hasło</label>
+                <input type="password" id="reg-password" placeholder="Min. 6 znaków" />
                 <div class="pw-meter">
                   <div class="pw-meter-fill" id="pw-strength-bar"></div>
                 </div>
@@ -253,13 +250,19 @@
 
             <div class="wizard-step" id="rstep-3">
               <div class="field">
-                <label>Lokalizacja główna (wszystkie miejscowości w Polsce)</label>
+                <label>Lokalizacja główna</label>
                 <div class="city-search-box">
-                  <input type="text" id="reg-city-search" placeholder="Wpisz nazwę miasta lub wsi..." autocomplete="off" />
+                  <input type="text" id="reg-city-search" placeholder="Wpisz miasto lub wieś..." autocomplete="off" />
                   <div class="city-results" id="reg-city-results"></div>
                 </div>
               </div>
               <div class="selected-city-pill" id="reg-selected-city" style="display:none;"></div>
+
+              <label class="privacy-check-row">
+                <input type="checkbox" id="reg-accept-privacy" />
+                <span>Akceptuję <button type="button" class="inline-link-btn" data-open-modal="privacy-modal">Politykę prywatności</button></span>
+              </label>
+
               <div class="field-hint" id="reg-step3-error"></div>
             </div>
 
@@ -268,17 +271,13 @@
               <button type="button" class="btn btn-primary" id="reg-next-btn" disabled>Dalej</button>
             </div>
           </div>
-
-          <p class="auth-admin-hint">
-            Konto administracji: login <strong>admin</strong>, hasło <strong>admin</strong>
-          </p>
         </div>
 
         <div id="logged-profile-section" style="display:none;">
           <div class="profile-card">
             <input type="file" id="avatar-file-input" accept="image/*" style="display:none;" />
             <div class="profile-top">
-              <div class="avatar-wrap" id="profile-avatar-btn" title="Kliknij, aby zmienić i wykadrować avatar">
+              <div class="avatar-wrap" id="profile-avatar-btn" title="Zmień avatar">
                 <span id="profile-avatar-letter">?</span>
                 <img id="profile-avatar-img" style="display:none;" alt="Avatar" />
                 <div class="avatar-edit-overlay">Kadruj</div>
@@ -294,7 +293,7 @@
                     <path d="M12 21s6-5.2 6-11a6 6 0 1 0-12 0c0 5.8 6 11 6 11z"></path>
                     <circle cx="12" cy="10" r="2.2"></circle>
                   </svg>
-                  <span id="profile-home-city">Nie wybrano miasta</span>
+                  <span id="profile-home-city">Nie wybrano</span>
                 </div>
               </div>
             </div>
@@ -309,24 +308,24 @@
               </div>
             </div>
 
-            <div class="bio-box" id="profile-bio-display">Brak opisu bio. Kliknij „Edytuj bio”, aby dodać coś o sobie.</div>
+            <div class="bio-box" id="profile-bio-display">Brak bio.</div>
 
             <div id="bio-editor-wrap" class="inline-editor" style="display:none;">
               <div class="field">
-                <label>Twoje bio</label>
-                <textarea id="profile-bio-input" rows="2" maxlength="180" placeholder="Napisz kilka słów o sobie..."></textarea>
+                <label>Bio</label>
+                <textarea id="profile-bio-input" rows="2" maxlength="180" placeholder="Krótki opis..."></textarea>
               </div>
               <div class="editor-actions">
-                <button type="button" class="btn btn-primary btn-sm" id="save-bio-btn">Zapisz bio</button>
+                <button type="button" class="btn btn-primary btn-sm" id="save-bio-btn">Zapisz</button>
                 <button type="button" class="btn btn-ghost btn-sm" id="cancel-bio-btn">Anuluj</button>
               </div>
             </div>
 
             <div id="city-editor-wrap" class="inline-editor" style="display:none;">
               <div class="field">
-                <label>Zmień lokalizację główną (dowolne miasto lub wieś w Polsce)</label>
+                <label>Lokalizacja główna</label>
                 <div class="city-search-box">
-                  <input type="text" id="profile-city-search" placeholder="Wpisz nazwę miejscowości..." autocomplete="off" />
+                  <input type="text" id="profile-city-search" placeholder="Wpisz miejscowość..." autocomplete="off" />
                   <div class="city-results" id="profile-city-results"></div>
                 </div>
               </div>
@@ -363,14 +362,17 @@
 
           <div id="admin-section" class="admin-panel-card" style="display:none;">
             <div class="admin-head">
-              <div>
-                <div class="admin-title">Panel Administracji</div>
-                <div class="admin-sub">Zatwierdzenie punktu przyznaje autorowi +100 ELO</div>
-              </div>
+              <div class="admin-title">Panel Administracji</div>
               <span class="tag tag-amber" id="admin-queue-badge">0 oczekuje</span>
             </div>
             <div id="admin-queue-list"></div>
           </div>
+        </div>
+
+        <div class="hidden-footer-links">
+          <button type="button" class="subtle-link-btn" data-open-modal="help-modal">Pomoc</button>
+          <span class="subtle-sep">•</span>
+          <button type="button" class="subtle-link-btn" data-open-modal="privacy-modal">Polityka prywatności</button>
         </div>
       </div>
     </section>
@@ -435,6 +437,101 @@
     </nav>
   </div>
 
+  <div class="modal-backdrop" id="help-modal">
+    <div class="modal-card modal-doc">
+      <div class="modal-head-row">
+        <h2 class="modal-title">Pomoc i instrukcje</h2>
+        <button type="button" class="btn btn-ghost btn-xs" data-close-modal="help-modal">Zamknij</button>
+      </div>
+
+      <div class="doc-sections">
+        <div class="doc-block">
+          <h3>1. Zgłaszanie nowych punktów</h3>
+          <p>Kliknij „Zgłoś punkt”, ustaw pinezkę na mapie w promieniu maksymalnie 200 metrów od swojej aktualnej pozycji GPS i zatwierdź ją. Następnie wpisz nazwę miejsca, opis i dodaj minimum 2 zdjęcia. Zgłoszenie trafia do weryfikacji administracji — po zaakceptowaniu pojawia się na mapie, a autor otrzymuje +100 ELO.</p>
+        </div>
+
+        <div class="doc-block">
+          <h3>2. Potwierdzanie obecności i nawigacja</h3>
+          <p>Aby potwierdzić, że punkt jest nadal aktywny, musisz znajdować się w promieniu 200 metrów od zaznaczonego miejsca, zaznaczyć potwierdzenie oraz dodać aktualne zdjęcie (+25 ELO). Przycisk „Nawiguj” po wyrażeniu zgody przenosi do Google Maps z wyznaczoną trasą.</p>
+        </div>
+
+        <div class="doc-block">
+          <h3>3. List gończy, koło fortuny i zlecenia</h3>
+          <p>Po kliknięciu „Przyjmij zlecenie” i potwierdzeniu natychmiast rusza 20-minutowe odliczanie (biegnie także po zamknięciu przeglądarki). Zlecenia nie można anulować. Dla każdego zlecenia losowana jest nagroda od +100 do +180 ELO oraz kara od -120 do -200 ELO za brak dowodu przed upływem czasu. Po zakręceniu kołem fortuny wyświetla się wylosowane zadanie.</p>
+        </div>
+
+        <div class="doc-block">
+          <h3>4. Zakładka Wyzwania i głosowanie</h3>
+          <p>Dowody wykonania zadań (wideo, nagranie głosowe, plik audio lub zdjęcie) trafiają anonimowo do zakładki Wyzwania. Społeczność ocenia, czy zadanie zostało wykonane poprawnie. Przekroczenie 10 głosów przy minimum 70% ocen na „Tak” automatycznie przyznaje autorowi wylosowane ELO. Administrator może zatwierdzić lub odrzucić wyzwanie od razu.</p>
+        </div>
+
+        <div class="doc-block">
+          <h3>5. Rangi ELO</h3>
+          <ul>
+            <li><strong>Srebrny Łowca</strong> — od 0 ELO</li>
+            <li><strong>Złoty Łowca</strong> — od 300 ELO</li>
+            <li><strong>Platynowy Łowca</strong> — od 750 ELO</li>
+            <li><strong>Diamentowy Łowca</strong> — od 1500 ELO</li>
+            <li><strong>Mistrzowski Łowca</strong> — od 3000 ELO</li>
+          </ul>
+          <p>Utrata ELO za niewykonanie zlecenia może spowodować spadek do niższej rangi.</p>
+        </div>
+
+        <div class="doc-block">
+          <h3>6. Konto, profil i instalacja (PWA)</h3>
+          <p>W profilu możesz ustawić i wykadrować avatar, edytować bio oraz zmienić główną miejscowość. Aplikację można zainstalować na ekranie głównym telefonu (PWA) przez przycisk „Zainstaluj” lub opcję „Dodaj do ekranu początkowego” w przeglądarce. Konto demonstracyjne administracji: login <strong>admin</strong>, hasło <strong>admin</strong>.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="privacy-modal">
+    <div class="modal-card modal-doc">
+      <div class="modal-head-row">
+        <h2 class="modal-title">Polityka prywatności</h2>
+        <button type="button" class="btn btn-ghost btn-xs" data-close-modal="privacy-modal">Zamknij</button>
+      </div>
+      <p class="doc-updated">Ostatnia aktualizacja: 5 grudnia 2026 r.</p>
+
+      <div class="doc-sections">
+        <div class="doc-block">
+          <h3>1. Postanowienia ogólne</h3>
+          <p>Niniejsza Polityka prywatności określa zasady przetwarzania danych w aplikacji webowej (PWA) Jehova Catching. Korzystając z aplikacji oraz zakładając konto, użytkownik akceptuje zasady opisane poniżej.</p>
+        </div>
+
+        <div class="doc-block">
+          <h3>2. Zakres zbieranych danych</h3>
+          <ul>
+            <li><strong>Dane konta:</strong> adres e-mail, nazwa użytkownika (nick), hasło, wybrana lokalizacja główna, opcjonalne bio oraz wykadrowane zdjęcie profilowe (avatar).</li>
+            <li><strong>Dane lokalizacyjne (GPS):</strong> bieżące współrzędne geograficzne pobierane wyłącznie za zgodą przeglądarki w celu wyświetlenia mapy, wyliczenia odległości 200 m oraz obsługi zgłoszeń. Aplikacja nie śledzi użytkownika w tle po zamknięciu strony.</li>
+            <li><strong>Treści przesyłane przez użytkownika:</strong> zdjęcia punktów, opisy lokalizacji oraz dowody wyzwań (nagrania audio, krótkie wideo, zdjęcia) dodawane dobrowolnie.</li>
+            <li><strong>Statystyki gry:</strong> punkty ELO, ranga, liczba zgłoszeń, wykonanych zadań, potwierdzeń oraz oddanych głosów.</li>
+          </ul>
+        </div>
+
+        <div class="doc-block">
+          <h3>3. Przechowywanie danych i Firebase</h3>
+          <p>Dane aplikacji synchronizowane są w czasie rzeczywistym za pośrednictwem usługi Google Firebase Realtime Database oraz zapisywane lokalnie w pamięci przeglądarki (IndexedDB i pamięć podręczna PWA), aby zapewnić szybkie działanie i ciągłość odliczania aktywnych zleceń.</p>
+        </div>
+
+        <div class="doc-block">
+          <h3>4. Anonimowość i materiały multimedialne</h3>
+          <p>Zgłoszenia w zakładce Wyzwania prezentowane są publicznie pod losowym numerem anonimowym, bez ujawniania nicku autora. Użytkownik przesyłający zdjęcia, nagrania audio lub wideo ponosi pełną odpowiedzialność za to, aby materiały nie naruszały przepisów prawa, dóbr osobistych ani prywatności osób trzecich. Administracja ma prawo usunąć każde zgłoszenie bez podania przyczyny.</p>
+        </div>
+
+        <div class="doc-block">
+          <h3>5. Udostępnianie podmiotom zewnętrznym</h3>
+          <p>Aplikacja korzysta z zewnętrznych usług mapowych (Esri ArcGIS do wyświetlania mapy, Nominatim/OpenStreetMap do wyszukiwania nazw miejscowości w Polsce oraz Google Maps wyłącznie po wyraźnym potwierdzeniu przekierowania przez użytkownika). Dane nie są sprzedawane podmiotom reklamowym.</p>
+        </div>
+
+        <div class="doc-block">
+          <h3>6. Prawa użytkownika</h3>
+          <p>Użytkownik ma prawo do wglądu w swoje dane, ich edycji w zakładce Profil, cofnięcia zgody na dostęp do lokalizacji, kamery i mikrofonu w ustawieniach przeglądarki, a także do zażądania usunięcia konta i wszystkich przesłanych materiałów poprzez kontakt z administracją aplikacji.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="modal-backdrop" id="gmaps-modal">
     <div class="modal-card modal-narrow">
       <h2 class="modal-title">Nawigacja Google Maps</h2>
@@ -449,7 +546,6 @@
   <div class="modal-backdrop" id="crop-modal">
     <div class="modal-card modal-narrow">
       <h2 class="modal-title">Kadrowanie avatara</h2>
-      <p class="modal-sub">Przeciągnij zdjęcie i dopasuj przybliżenie, aby wybrać konkretny fragment.</p>
 
       <div class="crop-stage" id="crop-stage">
         <canvas id="crop-canvas" width="280" height="280"></canvas>
@@ -464,7 +560,7 @@
 
       <div class="modal-footer">
         <button type="button" class="btn btn-ghost" id="crop-cancel-btn">Anuluj</button>
-        <button type="button" class="btn btn-primary" id="crop-save-btn">Zapisz avatar</button>
+        <button type="button" class="btn btn-primary" id="crop-save-btn">Zapisz</button>
       </div>
     </div>
   </div>
@@ -472,8 +568,8 @@
   <div class="modal-backdrop" id="wizard-modal">
     <div class="modal-card">
       <div class="modal-head-row">
-        <h2 class="modal-title">Asystent zgłoszenia</h2>
-        <span class="modal-step-tag" id="wizard-step-label">Krok 1 z 3</span>
+        <h2 class="modal-title">Nowe zgłoszenie</h2>
+        <span class="modal-step-tag" id="wizard-step-label">1 / 3</span>
       </div>
 
       <div class="wizard-progress">
@@ -483,35 +579,27 @@
       </div>
 
       <div class="wizard-step active" id="wstep-1">
-        <div class="selected-city-pill" id="wiz-coords-pill">Pinezka zatwierdzona</div>
+        <div class="selected-city-pill" id="wiz-coords-pill">Pinezka</div>
         <div class="field">
-          <label>Miasto i dokładne miejsce</label>
-          <input type="text" id="wiz-city" placeholder="np. Poznań, wyjście przy Półwiejskiej" />
+          <label>Miasto i miejsce</label>
+          <input type="text" id="wiz-city" placeholder="np. Poznań, Półwiejska" />
         </div>
         <div class="field">
-          <label>Opis sytuacji</label>
-          <textarea id="wiz-desc" rows="3" placeholder="np. Dwie osoby ze stojakiem przy wejściu do parku."></textarea>
+          <label>Opis</label>
+          <textarea id="wiz-desc" rows="3" placeholder="Krótki opis..."></textarea>
         </div>
       </div>
 
       <div class="wizard-step" id="wstep-2">
-        <p class="modal-text">
-          Dodaj <strong>minimum 2 zdjęcia</strong> do weryfikacji przez administrację.
-        </p>
-
         <input type="file" id="wiz-photo-input" accept="image/*" capture="environment" multiple style="display:none;" />
         <div class="photo-drop" id="wiz-photo-drop">
           <div class="photo-drop-title">Dodaj zdjęcia</div>
-          <div class="photo-drop-sub" id="wiz-photo-counter">Dodano: 0 / 2 wymaganych</div>
+          <div class="photo-drop-sub" id="wiz-photo-counter">0 / 2</div>
         </div>
-
         <div class="photo-grid" id="wiz-photo-preview"></div>
       </div>
 
       <div class="wizard-step" id="wstep-3">
-        <p class="modal-text">
-          Podsumowanie zgłoszenia. Po zatwierdzeniu przez admina otrzymasz <strong class="text-green">+100 ELO</strong>.
-        </p>
         <div class="stat-box summary-box" id="wiz-summary-box"></div>
         <div class="photo-grid" id="wiz-summary-photos"></div>
       </div>
@@ -531,7 +619,7 @@
       <div id="confirm-dist-box" class="distance-alert"></div>
 
       <button type="button" class="btn btn-ghost btn-full btn-test" id="confirm-sim-btn">
-        Tryb testowy PC: Podejdź na 55 m od punktu
+        Podejdź (test PC)
       </button>
 
       <div class="confirm-check-wrap">
@@ -540,12 +628,12 @@
             <path d="M5 13l4.5 4.5L19 7"></path>
           </svg>
         </button>
-        <div class="confirm-circle-label" id="confirm-circle-label">Dotknij, aby potwierdzić obecność</div>
+        <div class="confirm-circle-label" id="confirm-circle-label">Potwierdź</div>
       </div>
 
       <input type="file" id="confirm-photo-input" accept="image/*" capture="environment" style="display:none;" />
       <div class="photo-drop" id="confirm-photo-drop">
-        <div class="photo-drop-title">Wykonaj zdjęcie (wymagane)</div>
+        <div class="photo-drop-title">Dodaj zdjęcie</div>
         <div class="photo-drop-sub" id="confirm-photo-status">Brak zdjęcia</div>
       </div>
       <div id="confirm-photo-preview-wrap" class="single-preview-wrap" style="display:none;">
@@ -561,15 +649,15 @@
 
   <div class="modal-backdrop" id="bounty-confirm-modal">
     <div class="modal-card modal-narrow">
-      <h2 class="modal-title">Potwierdź przyjęcie zlecenia</h2>
+      <h2 class="modal-title">Przyjmij zlecenie</h2>
       <p class="modal-sub" id="bounty-confirm-spot"></p>
       <div class="distance-alert bad">
-        <strong>Uwaga — brak odwrotu</strong><br />
-        Odliczanie <strong>20:00</strong> rusza natychmiast po kliknięciu „Przyjmuję” (nawet jeśli zamkniesz aplikację). Nagroda losuje się od <strong>+100 do +180 ELO</strong>, a kara za niewykonanie od <strong>-120 do -200 ELO</strong>.
+        <strong>Start 20:00 — brak odwrotu</strong><br />
+        Nagroda: +100 do +180 ELO | Kara: -120 do -200 ELO
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-ghost" id="bounty-confirm-cancel">Anuluj</button>
-        <button type="button" class="btn btn-amber" id="bounty-confirm-accept">Przyjmuję (Start 20:00)</button>
+        <button type="button" class="btn btn-amber" id="bounty-confirm-accept">Przyjmuję</button>
       </div>
     </div>
   </div>
@@ -579,12 +667,12 @@
 
       <div class="bounty-stage active" id="bstage-poster">
         <div class="bounty-live-timer-row">
-          <span class="tag tag-amber">CZAS JUŻ LECI</span>
+          <span class="tag tag-amber">CZAS LECI</span>
           <span class="mission-timer-pill" id="bounty-poster-timer">20:00</span>
         </div>
         <div class="wanted-poster">
           <div class="wanted-title">LIST GOŃCZY</div>
-          <div class="wanted-sub">KONTRAKT AKTYWNY // LIMIT 20 MINUT</div>
+          <div class="wanted-sub">KONTRAKT AKTYWNY // 20 MINUT</div>
           <div class="wanted-photo-frame">
             <img id="wanted-photo-img" src="" alt="Cel zlecenia" />
             <div class="wanted-stamp">BRAK ODWROTU</div>
@@ -596,17 +684,16 @@
             <span class="wanted-penalty" id="wanted-penalty-elo">KARA: -160 ELO</span>
           </div>
         </div>
-        <button type="button" class="btn btn-amber btn-full" id="bounty-goto-wheel">Przejdź do koła wyzwań</button>
+        <button type="button" class="btn btn-amber btn-full" id="bounty-goto-wheel">Koło wyzwań</button>
       </div>
 
       <div class="bounty-stage" id="bstage-wheel">
         <div class="bounty-live-timer-row">
-          <span class="wheel-kicker" style="margin:0;">LOSOWANIE ZADANIA</span>
+          <span class="wheel-kicker" style="margin:0;">KOŁO FORTUNY</span>
           <span class="mission-timer-pill" id="bounty-wheel-timer">20:00</span>
         </div>
         <div class="wheel-stage-box">
-          <h2 class="modal-title">Koło Fortuny</h2>
-          <p class="modal-sub" id="wheel-status-text">Kliknij w koło, aby wylosować numer zadania</p>
+          <p class="modal-sub" id="wheel-status-text">Kliknij w koło</p>
 
           <div class="wheel-cabinet">
             <div class="wheel-ambient-glow"></div>
@@ -620,16 +707,13 @@
             </div>
           </div>
 
-          <button type="button" class="btn btn-primary btn-full" id="wheel-spin-btn">Zakręć kołem</button>
+          <button type="button" class="btn btn-primary btn-full" id="wheel-spin-btn">Zakręć</button>
         </div>
       </div>
 
       <div class="bounty-stage" id="bstage-dock">
         <div class="modal-head-row">
-          <div>
-            <div class="wheel-kicker">WYSZUKIWANIE ZADANIA</div>
-            <h2 class="modal-title">Wylosowany numer: <span class="text-accent" id="dock-drawn-num">#1</span></h2>
-          </div>
+          <h2 class="modal-title">Numer: <span class="text-accent" id="dock-drawn-num">#1</span></h2>
           <span class="mission-timer-pill" id="bounty-dock-timer">20:00</span>
         </div>
 
@@ -651,16 +735,16 @@
           <div class="reveal-task-text" id="reveal-task-text"></div>
           <div class="reveal-rules-grid">
             <div class="reveal-rule-ok">
-              <span>Sukces (&gt;10 głosów, 70% Tak)</span>
+              <span>Nagroda</span>
               <strong id="reveal-reward-elo">+140 ELO</strong>
             </div>
             <div class="reveal-rule-bad">
-              <span>Brak dowodu w czasie</span>
+              <span>Kara</span>
               <strong id="reveal-penalty-elo">-160 ELO</strong>
             </div>
           </div>
         </div>
-        <button type="button" class="btn btn-green btn-full" id="bounty-accept-start">Przejdź do działania</button>
+        <button type="button" class="btn btn-green btn-full" id="bounty-accept-start">Start</button>
       </div>
 
     </div>
@@ -669,34 +753,35 @@
   <div class="modal-backdrop" id="evidence-modal">
     <div class="modal-card">
       <div class="modal-head-row">
-        <h2 class="modal-title">Wyślij dowód wykonania</h2>
+        <h2 class="modal-title">Dowód wykonania</h2>
         <span class="mission-timer-pill" id="evidence-timer">20:00</span>
       </div>
       <div class="challenge-task-box" id="evidence-task-text"></div>
-      <p class="modal-sub" id="evidence-elo-info">
-        Dodaj film, nagraj głosówkę (lub plik audio) albo zdjęcie. Zgłoszenie trafi anonimowo do zakładki Wyzwania.
-      </p>
+      <div class="selected-city-pill" id="evidence-elo-info"></div>
 
       <input type="file" id="ev-video-input" accept="video/*" style="display:none;" />
       <input type="file" id="ev-audio-input" accept="audio/*" style="display:none;" />
       <input type="file" id="ev-photo-input" accept="image/*" capture="environment" style="display:none;" />
 
       <div class="dual-btn-row">
-        <button type="button" class="btn btn-ghost btn-sm" id="ev-add-video-btn">Dodaj wideo</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="ev-add-video-btn">Wideo</button>
         <button type="button" class="btn btn-ghost btn-sm" id="ev-record-audio-btn">Nagraj głosówkę</button>
         <button type="button" class="btn btn-ghost btn-sm" id="ev-add-audio-btn">Plik audio</button>
-        <button type="button" class="btn btn-ghost btn-sm" id="ev-add-photo-btn">Dodaj zdjęcie</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="ev-add-photo-btn">Zdjęcie</button>
       </div>
 
       <div id="ev-preview-area" class="challenge-media-wrap"></div>
 
       <div class="modal-footer">
         <button type="button" class="btn btn-ghost" id="ev-close-btn">Później</button>
-        <button type="button" class="btn btn-green" id="ev-submit-btn" disabled>Wyślij dowód</button>
+        <button type="button" class="btn btn-green" id="ev-submit-btn" disabled>Wyślij</button>
       </div>
     </div>
   </div>
 
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="firebase-config.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://unpkg.com/topojson-client@3"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
