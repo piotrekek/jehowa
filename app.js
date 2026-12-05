@@ -1,6 +1,8 @@
 (function () {
-  const DB_NAME = "JehovaCatchingDB_v7";
+  const DB_NAME = "JehovaCatchingDB_v8";
   const DB_STORE = "kv";
+  const NICK_COOLDOWN_MS = 14 * 24 * 60 * 60 * 1000;
+  const ADMIN_PW = "jebacpierwszakow";
 
   const LOCAL_CITIES = [
     { name: "Poznań", region: "Wielkopolskie" },
@@ -197,7 +199,7 @@
       <circle cx="210" cy="100" r="30" fill="none" stroke="${accent}" stroke-width="2" stroke-dasharray="5,5"/>
       <circle cx="210" cy="100" r="6" fill="${accent}"/>
       <text x="210" y="164" fill="#f8fafc" font-family="sans-serif" font-size="13" font-weight="700" text-anchor="middle">${title}</text>
-      <text x="210" y="186" fill="#71717a" font-family="sans-serif" font-size="10" text-anchor="middle">JEHOVA CATCHING</text>
+      <text x="210" y="186" fill="#71717a" font-family="sans-serif" font-size="10" text-anchor="middle">JEHOWA SPOTTING</text>
     </svg>`;
     return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
   }
@@ -208,8 +210,8 @@
   const DEFAULT_USERS = {
     admin: {
       username: "admin",
-      email: "admin@jehovacatching.pl",
-      password: "admin",
+      email: "admin@jehowaspotting.pl",
+      password: ADMIN_PW,
       role: "admin",
       elo: 3420,
       reports: 14,
@@ -217,7 +219,8 @@
       confirms: 42,
       bio: "Administrator systemu.",
       avatar: "",
-      homeCity: "Poznań"
+      homeCity: "Poznań",
+      lastNickChangeAt: 0
     },
     krkradar: {
       username: "KrkRadar",
@@ -230,7 +233,8 @@
       confirms: 19,
       bio: "Kraków Główny.",
       avatar: "",
-      homeCity: "Kraków"
+      homeCity: "Kraków",
+      lastNickChangeAt: 0
     },
     wawapatrol: {
       username: "WawaPatrol",
@@ -243,7 +247,8 @@
       confirms: 15,
       bio: "Metro Centrum.",
       avatar: "",
-      homeCity: "Warszawa"
+      homeCity: "Warszawa",
+      lastNickChangeAt: 0
     },
     mati_pzn: {
       username: "Mati_PZN",
@@ -256,7 +261,8 @@
       confirms: 7,
       bio: "Centrum Poznania.",
       avatar: "",
-      homeCity: "Poznań"
+      homeCity: "Poznań",
+      lastNickChangeAt: 0
     },
     wrospot: {
       username: "WroSpot",
@@ -269,7 +275,8 @@
       confirms: 4,
       bio: "Rynek i okolice.",
       avatar: "",
-      homeCity: "Wrocław"
+      homeCity: "Wrocław",
+      lastNickChangeAt: 0
     }
   };
 
@@ -283,7 +290,12 @@
       lastSeen: "12 min temu",
       status: "verified",
       reporter: "Mati_PZN",
+      missionsCount: 4,
       confirmations: 9,
+      confirmationsLog: [
+        { user: "WawaPatrol", time: "12 min temu", photo: makeMockPhoto("POTW. PÓŁWIEJSKA", "#22c55e") },
+        { user: "Mati_PZN", time: "40 min temu", photo: makeMockPhoto("PÓŁWIEJSKA 1", "#3b82f6") }
+      ],
       desc: "Dwie osoby ze stojakiem przy wejściu od strony parku.",
       photos: [makeMockPhoto("PÓŁWIEJSKA 1", "#22c55e"), makeMockPhoto("PÓŁWIEJSKA 2", "#3b82f6")]
     },
@@ -296,7 +308,11 @@
       lastSeen: "24 min temu",
       status: "verified",
       reporter: "Mati_PZN",
+      missionsCount: 3,
       confirmations: 6,
+      confirmationsLog: [
+        { user: "KrkRadar", time: "24 min temu", photo: makeMockPhoto("POTW. KAPONIERA", "#22c55e") }
+      ],
       desc: "Dwa stojaki przy zejściu na przystanek PST.",
       photos: [makeMockPhoto("KAPONIERA 1", "#22c55e"), makeMockPhoto("KAPONIERA 2", "#a855f7")]
     },
@@ -309,7 +325,9 @@
       lastSeen: "31 min temu",
       status: "verified",
       reporter: "Mati_PZN",
+      missionsCount: 1,
       confirmations: 4,
+      confirmationsLog: [],
       desc: "Stoisko przy zejściu w stronę Starego Rynku.",
       photos: [makeMockPhoto("STARY RYNEK 1", "#22c55e"), makeMockPhoto("STARY RYNEK 2", "#3b82f6")]
     },
@@ -322,7 +340,9 @@
       lastSeen: "46 min temu",
       status: "verified",
       reporter: "Mati_PZN",
+      missionsCount: 5,
       confirmations: 11,
+      confirmationsLog: [],
       desc: "Dwie osoby przed głównym wejściem od strony peronów.",
       photos: [makeMockPhoto("AVENIDA 1", "#22c55e"), makeMockPhoto("AVENIDA 2", "#3b82f6")]
     },
@@ -335,7 +355,11 @@
       lastSeen: "19 min temu",
       status: "verified",
       reporter: "WawaPatrol",
+      missionsCount: 7,
       confirmations: 17,
+      confirmationsLog: [
+        { user: "WawaPatrol", time: "19 min temu", photo: makeMockPhoto("PATELNIA LIVE", "#22c55e") }
+      ],
       desc: "Trzy stojaki przy wyjściu z metra.",
       photos: [makeMockPhoto("PATELNIA 1", "#22c55e"), makeMockPhoto("PATELNIA 2", "#3b82f6")]
     },
@@ -348,7 +372,9 @@
       lastSeen: "58 min temu",
       status: "verified",
       reporter: "KrkRadar",
+      missionsCount: 2,
       confirmations: 8,
+      confirmationsLog: [],
       desc: "Stojak przed wejściem do Galerii Krakowskiej.",
       photos: [makeMockPhoto("KRAKÓW 1", "#22c55e"), makeMockPhoto("KRAKÓW 2", "#3b82f6")]
     },
@@ -361,7 +387,9 @@
       lastSeen: "1 godz. temu",
       status: "verified",
       reporter: "WroSpot",
+      missionsCount: 1,
       confirmations: 5,
+      confirmationsLog: [],
       desc: "Para ze stojakiem obok przejścia przy Rynku.",
       photos: [makeMockPhoto("WROCŁAW 1", "#22c55e"), makeMockPhoto("WROCŁAW 2", "#3b82f6")]
     },
@@ -374,7 +402,9 @@
       lastSeen: "2 godz. temu",
       status: "verified",
       reporter: "WroSpot",
+      missionsCount: 0,
       confirmations: 3,
+      confirmationsLog: [],
       desc: "Stoisko przy wejściu do przejścia podziemnego.",
       photos: [makeMockPhoto("GDAŃSK 1", "#22c55e"), makeMockPhoto("GDAŃSK 2", "#3b82f6")]
     },
@@ -387,7 +417,9 @@
       lastSeen: "5 min temu",
       status: "pending",
       reporter: "Mati_PZN",
+      missionsCount: 0,
       confirmations: 1,
+      confirmationsLog: [],
       desc: "Zgłoszenie oczekujące w panelu admina.",
       photos: [makeMockPhoto("PLAC WOLNOŚCI 1", "#f59e0b"), makeMockPhoto("PLAC WOLNOŚCI 2", "#f59e0b")]
     }
@@ -398,6 +430,7 @@
       id: 501,
       anonCode: "#7319",
       authorUsername: "Mati_PZN",
+      spotId: 102,
       spotCity: "Poznań — Rondo Kaponiera",
       taskNumber: 2,
       taskText: window.JCBounty ? window.JCBounty.MISSION_TASKS[1] : "",
@@ -415,6 +448,7 @@
       id: 502,
       anonCode: "#2044",
       authorUsername: "WawaPatrol",
+      spotId: 101,
       spotCity: "Poznań — ul. Półwiejska (Stary Browar)",
       taskNumber: 6,
       taskText: window.JCBounty ? window.JCBounty.MISSION_TASKS[5] : "",
@@ -441,6 +475,7 @@
 
   let homeVisibleLimit = 5;
   let listSortMode = "nearest";
+  let currentDetailSpotId = null;
 
   function getUserElo(user) {
     if (!user) return 0;
@@ -471,6 +506,15 @@
     await dbSet("users", usersDB);
     if (fbEnabled()) {
       await window.JCFirebase.set(`users/${safeKey}`, usersDB[safeKey]);
+    }
+  }
+
+  async function removeUserRecord(key) {
+    const safeKey = sanitizeKey(key);
+    delete usersDB[safeKey];
+    await dbSet("users", usersDB);
+    if (fbEnabled()) {
+      await window.JCFirebase.remove(`users/${safeKey}`);
     }
   }
 
@@ -531,6 +575,17 @@
 
   async function persistSession() {
     await dbSet("session", currentUser);
+  }
+
+  async function ensureAdminPasswordMigrated() {
+    if (!usersDB.admin) {
+      await saveUserRecord("admin", DEFAULT_USERS.admin);
+      return;
+    }
+    if (usersDB.admin.password === "admin") {
+      usersDB.admin.password = ADMIN_PW;
+      await saveUserRecord("admin", usersDB.admin);
+    }
   }
 
   function getRankInfo(elo) {
@@ -640,6 +695,9 @@
     });
   });
 
+  document.getElementById("home-goto-ranking-btn").addEventListener("click", () => switchTab("screen-ranking"));
+  document.getElementById("home-goto-challenges-btn").addEventListener("click", () => switchTab("screen-challenges"));
+
   document.querySelectorAll("[data-open-modal]").forEach((btn) => {
     btn.addEventListener("click", (e) => {
       e.preventDefault();
@@ -656,7 +714,7 @@
     });
   });
 
-  ["help-modal", "privacy-modal"].forEach((id) => {
+  ["help-modal", "privacy-modal", "spot-details-modal"].forEach((id) => {
     const el = document.getElementById(id);
     if (el) {
       el.addEventListener("click", (e) => {
@@ -730,7 +788,11 @@
         lastSeen: "4 min temu",
         status: "verified",
         reporter: "Mati_PZN",
+        missionsCount: 1,
         confirmations: 3,
+        confirmationsLog: [
+          { user: "Mati_PZN", time: "4 min temu", photo: makeMockPhoto("TWOJA OKOLICA 1", "#22c55e") }
+        ],
         desc: "Widziani blisko Twojej pozycji.",
         photos: [
           makeMockPhoto("TWOJA OKOLICA 1", "#22c55e"),
@@ -897,6 +959,79 @@
     gmapsModal.classList.remove("open");
   });
 
+  const spotDetailsModal = document.getElementById("spot-details-modal");
+
+  function renderSpotDetailsModal(spotId) {
+    const spot = spots.find((s) => s.id === spotId);
+    if (!spot) return;
+    currentDetailSpotId = spotId;
+
+    const dist = getDistanceMeters(userLocation.lat, userLocation.lng, spot.lat, spot.lng);
+    const challengeCount = challenges.filter(
+      (c) => c.spotId === spot.id || c.spotCity === spot.city
+    ).length;
+    const missionsTotal = Math.max(spot.missionsCount || 0, challengeCount);
+    const photos = spot.photos || [];
+    const logs = Array.isArray(spot.confirmationsLog) ? spot.confirmationsLog : [];
+
+    document.getElementById("sd-title").textContent = spot.city;
+    document.getElementById("sd-meta").textContent =
+      `Zgłosił: ${spot.reporter} • Ostatnio: ${spot.lastSeen} • ${spot.lat.toFixed(4)} N, ${spot.lng.toFixed(4)} E`;
+    document.getElementById("sd-stat-missions").textContent = missionsTotal;
+    document.getElementById("sd-stat-confirms").textContent = spot.confirmations || 0;
+    document.getElementById("sd-stat-dist").textContent = formatDist(dist);
+    document.getElementById("sd-desc").textContent = spot.desc || "Brak dodatkowego opisu.";
+
+    document.getElementById("sd-photos-count").textContent = photos.length;
+    document.getElementById("sd-gallery").innerHTML = photos.length
+      ? photos.map((p) => `<img src="${mediaToUrl(p)}" alt="Zdjęcie punktu" />`).join("")
+      : `<div style="font-size:0.78rem;color:var(--muted);">Brak zdjęć.</div>`;
+
+    document.getElementById("sd-confirmations-list").innerHTML = logs.length
+      ? logs
+          .map(
+            (entry) => `
+          <div class="sd-confirm-row">
+            ${entry.photo ? `<img class="sd-confirm-thumb" src="${mediaToUrl(entry.photo)}" alt="Dowód" />` : ""}
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:0.82rem;font-weight:700;">${entry.user}</div>
+              <div style="font-size:0.73rem;color:var(--muted);">Potwierdzono obecność • ${entry.time}</div>
+            </div>
+            <span class="tag tag-green">OK</span>
+          </div>
+        `
+          )
+          .join("")
+      : `<div style="font-size:0.78rem;color:var(--muted);padding:6px 0;">Brak szczegółowej historii potwierdzeń dla tego punktu.</div>`;
+  }
+
+  window.openSpotDetails = function (spotId) {
+    renderSpotDetailsModal(spotId);
+    spotDetailsModal.classList.add("open");
+  };
+
+  document.getElementById("sd-close-btn").addEventListener("click", () => {
+    spotDetailsModal.classList.remove("open");
+  });
+
+  document.getElementById("sd-nav-btn").addEventListener("click", () => {
+    if (!currentDetailSpotId) return;
+    spotDetailsModal.classList.remove("open");
+    window.askGoogleMapsNavigation(currentDetailSpotId);
+  });
+
+  document.getElementById("sd-confirm-btn").addEventListener("click", () => {
+    if (!currentDetailSpotId) return;
+    spotDetailsModal.classList.remove("open");
+    window.openConfirmModal(currentDetailSpotId);
+  });
+
+  document.getElementById("sd-bounty-btn").addEventListener("click", () => {
+    if (!currentDetailSpotId) return;
+    spotDetailsModal.classList.remove("open");
+    window.JCBounty.openBountyFlow(currentDetailSpotId);
+  });
+
   document.querySelectorAll(".sort-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       listSortMode = btn.dataset.sort;
@@ -909,6 +1044,69 @@
     homeVisibleLimit += 10;
     renderAllUI();
   });
+
+  function renderHomeWidgets(sortedByNearest, votingChallenges) {
+    const nearestEl = document.getElementById("home-nearest-widget");
+    const nearestBadge = document.getElementById("home-nearest-badge");
+    const nearest = sortedByNearest[0];
+
+    if (nearest) {
+      const dist = getDistanceMeters(userLocation.lat, userLocation.lng, nearest.lat, nearest.lng);
+      const inRange = dist <= 200;
+      nearestBadge.className = `tag ${inRange ? "tag-green" : "tag-blue"}`;
+      nearestBadge.textContent = formatDist(dist);
+      nearestEl.innerHTML = `
+        <div style="font-size:0.86rem;font-weight:700;margin-bottom:4px;">${nearest.city}</div>
+        <div style="font-size:0.75rem;color:var(--muted);margin-bottom:10px;">Ostatnio: ${nearest.lastSeen} • Zleceń: ${nearest.missionsCount || 0}</div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-ghost btn-xs" style="flex:1;" onclick="openSpotDetails(${nearest.id})">Szczegóły</button>
+          <button class="btn btn-amber btn-xs" style="flex:1;" onclick="window.JCBounty.openBountyFlow(${nearest.id})">Zlecenie</button>
+        </div>
+      `;
+    } else {
+      nearestBadge.textContent = "--";
+      nearestEl.innerHTML = `<div style="font-size:0.78rem;color:var(--muted);">Brak aktywnych punktów.</div>`;
+    }
+
+    const topPlayers = Object.values(usersDB)
+      .sort((a, b) => getUserElo(b) - getUserElo(a))
+      .slice(0, 3);
+
+    document.getElementById("home-top-ranking").innerHTML = topPlayers
+      .map(
+        (u, i) => `
+        <div class="mini-rank-row">
+          <div class="mini-rank-left">
+            <span class="mini-rank-pos">#${i + 1}</span>
+            <span style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${u.username}</span>
+          </div>
+          <span class="mini-rank-elo">${getUserElo(u)} ELO</span>
+        </div>
+      `
+      )
+      .join("");
+
+    const chPreviewEl = document.getElementById("home-challenges-preview");
+    if (votingChallenges.length === 0) {
+      chPreviewEl.innerHTML = `<div style="font-size:0.78rem;color:var(--muted);">Brak wyzwań w głosowaniu.</div>`;
+    } else {
+      chPreviewEl.innerHTML = votingChallenges
+        .slice(0, 2)
+        .map((ch) => {
+          const total = (ch.yesCount || 0) + (ch.noCount || 0);
+          return `
+            <div class="mini-challenge-item" onclick="window.JCApp.switchTab('screen-challenges')">
+              <div style="min-width:0;">
+                <div style="font-size:0.82rem;font-weight:700;">Anonimowy Łowca ${ch.anonCode} • Zadanie #${ch.taskNumber}</div>
+                <div style="font-size:0.73rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${ch.spotCity}</div>
+              </div>
+              <span class="tag tag-amber">${total} gł.</span>
+            </div>
+          `;
+        })
+        .join("");
+    }
+  }
 
   function renderAllUI() {
     const verifiedSpots = spots.filter((s) => s.status === "verified");
@@ -943,8 +1141,7 @@
           <div class="popup-meta">
             <strong>Ostatnio:</strong> <span style="color:#60a5fa;">${spot.lastSeen}</span><br/>
             <strong>Dystans:</strong> <span style="color:${inRange ? "#4ade80" : "#f8fafc"};font-weight:700;">${formatDist(dist)}</span><br/>
-            <strong>Potwierdzenia:</strong> ${spot.confirmations}<br/>
-            <strong>Zgłosił:</strong> ${spot.reporter}<br/>
+            <strong>Zlecenia:</strong> ${spot.missionsCount || 0} • <strong>Potwierdzenia:</strong> ${spot.confirmations}<br/>
             ${spot.desc}
           </div>
           <div class="popup-btn-grid">
@@ -986,7 +1183,7 @@
       const inRange = dist <= 200;
       const thumbs = (spot.photos || []).map((p) => `<img src="${mediaToUrl(p)}" alt="Zdjęcie" />`).join("");
       return `
-        <div class="spot-card">
+        <div class="spot-card clickable-spot" onclick="openSpotDetails(${spot.id})">
           <div class="spot-top">
             <div>
               <div class="spot-name">${spot.city}</div>
@@ -997,8 +1194,8 @@
           <div style="font-size:0.83rem;color:#d4d4d8;line-height:1.45;">${spot.desc}</div>
           <div class="spot-photos-row">${thumbs}</div>
           <div class="spot-footer">
-            <span>Potwierdzenia: <strong style="color:var(--text);">${spot.confirmations}</strong></span>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <span>Zlecenia: <strong style="color:var(--text);">${spot.missionsCount || 0}</strong> • Potw.: <strong style="color:var(--text);">${spot.confirmations}</strong></span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;" onclick="event.stopPropagation()">
               <button class="btn btn-ghost btn-xs" onclick="askGoogleMapsNavigation(${spot.id})">Nawiguj</button>
               <button class="btn btn-green btn-xs" onclick="openConfirmModal(${spot.id})">Potwierdź</button>
               <button class="btn btn-amber btn-xs" onclick="window.JCBounty.openBountyFlow(${spot.id})">Zlecenie</button>
@@ -1014,6 +1211,8 @@
         getDistanceMeters(userLocation.lat, userLocation.lng, a.lat, a.lng) -
         getDistanceMeters(userLocation.lat, userLocation.lng, b.lat, b.lng)
     );
+
+    renderHomeWidgets(sortedByNearest, votingChallenges);
 
     const listSpots = listSortMode === "newest" ? sortedByNewest : sortedByNearest;
     document.getElementById("spots-list-container").innerHTML = listSpots.length
@@ -1033,6 +1232,10 @@
       loadMoreWrap.style.display = "flex";
     } else {
       loadMoreWrap.style.display = "none";
+    }
+
+    if (spotDetailsModal.classList.contains("open") && currentDetailSpotId) {
+      renderSpotDetailsModal(currentDetailSpotId);
     }
 
     renderChallengesUI();
@@ -1277,6 +1480,14 @@
     }
   }
 
+  async function incrementSpotMissions(spotId) {
+    const spot = spots.find((s) => s.id === spotId);
+    if (!spot) return;
+    spot.missionsCount = (spot.missionsCount || 0) + 1;
+    await saveSpotRecord(spot);
+    renderAllUI();
+  }
+
   function setupCitySearch(inputEl, resultsEl, onSelect) {
     let debounceTimer = null;
     let activeReqId = 0;
@@ -1393,6 +1604,26 @@
     });
   }
 
+  function evalPasswordStrength(pw) {
+    let score = 0;
+    if (pw.length >= 6) score += 1;
+    if (pw.length >= 10) score += 1;
+    if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score += 1;
+    if (/\d/.test(pw)) score += 1;
+    if (/[^A-Za-z0-9]/.test(pw)) score += 1;
+    return score;
+  }
+
+  function updateStrengthMeter(pw, barEl, lblEl) {
+    const score = evalPasswordStrength(pw);
+    const widths = ["0%", "25%", "45%", "68%", "86%", "100%"];
+    const colors = ["transparent", "#ef4444", "#f59e0b", "#eab308", "#22c55e", "#3b82f6"];
+    const labels = ["brak", "bardzo słabe", "słabe", "średnie", "dobre", "bardzo silne"];
+    barEl.style.width = widths[score];
+    barEl.style.backgroundColor = colors[score];
+    lblEl.textContent = `Siła hasła: ${labels[score]}`;
+  }
+
   const tabLoginBtn = document.getElementById("tab-login-btn");
   const tabRegisterBtn = document.getElementById("tab-register-btn");
   const loginForm = document.getElementById("login-form");
@@ -1448,16 +1679,6 @@
   const regPrevBtn = document.getElementById("reg-prev-btn");
   const regNextBtn = document.getElementById("reg-next-btn");
 
-  function evalPasswordStrength(pw) {
-    let score = 0;
-    if (pw.length >= 6) score += 1;
-    if (pw.length >= 10) score += 1;
-    if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score += 1;
-    if (/\d/.test(pw)) score += 1;
-    if (/[^A-Za-z0-9]/.test(pw)) score += 1;
-    return score;
-  }
-
   function updateRegWizardUI() {
     document.getElementById("reg-step-label").textContent = `Krok ${regStep} z 3`;
     for (let i = 1; i <= 3; i++) {
@@ -1472,10 +1693,11 @@
 
     if (regStep === 1) {
       const emailVal = regEmail.value.trim();
-      const nickVal = regUsername.value.trim();
+      const nickVal = regUsername.value;
       const errEl = document.getElementById("reg-step1-error");
       const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal);
-      const nickOk = nickVal.length >= 3 && /^[a-zA-Z0-9_-]+$/.test(nickVal);
+      const hasSpaces = /\s/.test(nickVal);
+      const nickOk = !hasSpaces && nickVal.length >= 3 && /^[a-zA-Z0-9_-]+$/.test(nickVal);
       const nickTaken = Boolean(usersDB[sanitizeKey(nickVal)]);
       const emailTaken = Object.values(usersDB).some(
         (u) => (u.email || "").toLowerCase() === emailVal.toLowerCase()
@@ -1484,6 +1706,7 @@
       let err = "";
       if (emailVal && !emailOk) err = "Niepoprawny adres e-mail.";
       else if (emailTaken) err = "E-mail jest już zajęty.";
+      else if (hasSpaces) err = "Nick nie może zawierać spacji.";
       else if (nickVal && !nickOk) err = "Nick: min. 3 znaki (litery, cyfry, _ -).";
       else if (nickTaken) err = "Nick jest już zajęty.";
       errEl.textContent = err;
@@ -1494,18 +1717,12 @@
     if (regStep === 2) {
       const pw = regPassword.value;
       const pw2 = regPasswordConfirm.value;
-      const score = evalPasswordStrength(pw);
-      const bar = document.getElementById("pw-strength-bar");
-      const lbl = document.getElementById("pw-strength-label");
+      updateStrengthMeter(
+        pw,
+        document.getElementById("pw-strength-bar"),
+        document.getElementById("pw-strength-label")
+      );
       const errEl = document.getElementById("reg-step2-error");
-
-      const widths = ["0%", "25%", "45%", "68%", "86%", "100%"];
-      const colors = ["transparent", "#ef4444", "#f59e0b", "#eab308", "#22c55e", "#3b82f6"];
-      const labels = ["brak", "bardzo słabe", "słabe", "średnie", "dobre", "bardzo silne"];
-
-      bar.style.width = widths[score];
-      bar.style.backgroundColor = colors[score];
-      lbl.textContent = `Siła hasła: ${labels[score]}`;
 
       let err = "";
       if (pw && pw.length < 6) err = "Minimum 6 znaków.";
@@ -1571,7 +1788,8 @@
       confirms: 0,
       bio: "",
       avatar: "",
-      homeCity: regSelectedCity ? regSelectedCity.name : "Poznań"
+      homeCity: regSelectedCity ? regSelectedCity.name : "Poznań",
+      lastNickChangeAt: 0
     };
 
     await saveUserRecord(key, newUser);
@@ -1602,6 +1820,263 @@
     await persistSession();
     showToast("Wylogowano");
     renderAllUI();
+  });
+
+  const editProfileModal = document.getElementById("edit-profile-modal");
+  const editNickInput = document.getElementById("edit-nick-input");
+  const editNickStatus = document.getElementById("edit-nick-status");
+  const editNickError = document.getElementById("edit-nick-error");
+  const editBioInput = document.getElementById("edit-bio-input");
+  const editCitySearch = document.getElementById("edit-city-search");
+  const saveEditProfileBtn = document.getElementById("save-edit-profile-btn");
+  let editSelectedCityName = "";
+
+  function updateEditAvatarPreview() {
+    if (!currentUser) return;
+    const img = document.getElementById("edit-avatar-img");
+    const letter = document.getElementById("edit-avatar-letter");
+    if (currentUser.avatar) {
+      img.src = currentUser.avatar;
+      img.style.display = "block";
+      letter.style.display = "none";
+    } else {
+      img.style.display = "none";
+      letter.style.display = "block";
+      letter.textContent = currentUser.username.charAt(0).toUpperCase();
+    }
+  }
+
+  function canChangeNickNow(user) {
+    if (!user || !user.lastNickChangeAt) return { allowed: true, daysLeft: 0 };
+    const elapsed = Date.now() - user.lastNickChangeAt;
+    if (elapsed >= NICK_COOLDOWN_MS) return { allowed: true, daysLeft: 0 };
+    const daysLeft = Math.ceil((NICK_COOLDOWN_MS - elapsed) / (24 * 60 * 60 * 1000));
+    return { allowed: false, daysLeft };
+  }
+
+  function validateEditProfile() {
+    if (!currentUser) return false;
+    const rawNick = editNickInput.value;
+    const unchanged = rawNick === currentUser.username;
+    const cool = canChangeNickNow(currentUser);
+    let err = "";
+
+    if (!unchanged) {
+      if (!cool.allowed) {
+        err = `Kolejna zmiana nicku możliwa za ${cool.daysLeft} dni.`;
+      } else if (/\s/.test(rawNick)) {
+        err = "Nick nie może zawierać spacji.";
+      } else if (rawNick.length < 3 || !/^[a-zA-Z0-9_-]+$/.test(rawNick)) {
+        err = "Nick: min. 3 znaki (litery, cyfry, _ -).";
+      } else if (sanitizeKey(rawNick) !== sanitizeKey(currentUser.username) && usersDB[sanitizeKey(rawNick)]) {
+        err = "Ten nick jest już zajęty.";
+      }
+    }
+
+    editNickError.textContent = err;
+    saveEditProfileBtn.disabled = Boolean(err);
+    return !err;
+  }
+
+  document.getElementById("open-edit-profile-btn").addEventListener("click", () => {
+    if (!currentUser) return;
+    editNickInput.value = currentUser.username;
+    editBioInput.value = currentUser.bio || "";
+    editSelectedCityName = currentUser.homeCity || "";
+    editCitySearch.value = editSelectedCityName;
+
+    const cool = canChangeNickNow(currentUser);
+    if (currentUser.role === "admin") {
+      editNickInput.disabled = true;
+      editNickStatus.textContent = "Login konta administracji jest stały.";
+    } else if (!cool.allowed) {
+      editNickInput.disabled = true;
+      editNickStatus.textContent = `Zmiana nicku zablokowana — dostępna za ${cool.daysLeft} dni.`;
+    } else {
+      editNickInput.disabled = false;
+      editNickStatus.textContent = "Możesz zmienić nick (kolejna zmiana po 14 dniach).";
+    }
+
+    updateEditAvatarPreview();
+    validateEditProfile();
+    editProfileModal.classList.add("open");
+  });
+
+  editNickInput.addEventListener("input", validateEditProfile);
+
+  setupCitySearch(
+    editCitySearch,
+    document.getElementById("edit-city-results"),
+    (chosen) => {
+      editSelectedCityName = chosen.name;
+    }
+  );
+
+  const closeEditProfile = () => editProfileModal.classList.remove("open");
+  document.getElementById("cancel-edit-profile-btn").addEventListener("click", closeEditProfile);
+  document.getElementById("cancel-edit-profile-btn-2").addEventListener("click", closeEditProfile);
+
+  saveEditProfileBtn.addEventListener("click", async () => {
+    if (!currentUser || !validateEditProfile()) return;
+
+    const oldUsername = currentUser.username;
+    const oldKey = sanitizeKey(oldUsername);
+    const newNick = editNickInput.value.trim();
+    const newKey = sanitizeKey(newNick);
+    const nickChanged = newNick !== oldUsername && currentUser.role !== "admin";
+
+    const updatedRecord = {
+      ...(usersDB[oldKey] || currentUser),
+      bio: editBioInput.value.trim(),
+      homeCity: editSelectedCityName || editCitySearch.value.trim() || currentUser.homeCity || "Poznań"
+    };
+
+    if (nickChanged) {
+      updatedRecord.username = newNick;
+      updatedRecord.lastNickChangeAt = Date.now();
+      await saveUserRecord(newKey, updatedRecord);
+      if (newKey !== oldKey) {
+        await removeUserRecord(oldKey);
+      }
+      for (const s of spots) {
+        if (s.reporter === oldUsername) {
+          s.reporter = newNick;
+          await saveSpotRecord(s);
+        }
+      }
+      if (activeMission && activeMission.authorUsername === oldUsername) {
+        activeMission.authorUsername = newNick;
+        if (fbEnabled()) {
+          await window.JCFirebase.remove(`activeMissions/${oldKey}`);
+        }
+        currentUser = { ...updatedRecord };
+        await saveActiveMissionRecord(activeMission);
+      } else {
+        currentUser = { ...updatedRecord };
+      }
+      subscribeUserActiveMission();
+    } else {
+      await saveUserRecord(oldKey, updatedRecord);
+      currentUser = { ...updatedRecord };
+    }
+
+    await persistSession();
+    closeEditProfile();
+    renderAllUI();
+    showToast("Profil zaktualizowany");
+  });
+
+  const settingsModal = document.getElementById("settings-modal");
+  const settingsNewEmail = document.getElementById("settings-new-email");
+  const settingsEmailPw = document.getElementById("settings-email-pw");
+  const settingsEmailErr = document.getElementById("settings-email-error");
+
+  const settingsOldPw = document.getElementById("settings-old-pw");
+  const settingsNewPw = document.getElementById("settings-new-pw");
+  const settingsNewPwConfirm = document.getElementById("settings-new-pw-confirm");
+  const settingsPwErr = document.getElementById("settings-pw-error");
+
+  document.getElementById("open-settings-btn").addEventListener("click", () => {
+    if (!currentUser) return;
+    document.getElementById("settings-current-email").textContent = `Aktualny e-mail: ${currentUser.email || "brak"}`;
+    settingsNewEmail.value = "";
+    settingsEmailPw.value = "";
+    settingsEmailErr.textContent = "";
+    settingsOldPw.value = "";
+    settingsNewPw.value = "";
+    settingsNewPwConfirm.value = "";
+    settingsPwErr.textContent = "";
+    updateStrengthMeter(
+      "",
+      document.getElementById("settings-pw-bar"),
+      document.getElementById("settings-pw-label")
+    );
+    settingsModal.classList.add("open");
+  });
+
+  document.getElementById("close-settings-btn").addEventListener("click", () => {
+    settingsModal.classList.remove("open");
+  });
+
+  settingsNewPw.addEventListener("input", () => {
+    updateStrengthMeter(
+      settingsNewPw.value,
+      document.getElementById("settings-pw-bar"),
+      document.getElementById("settings-pw-label")
+    );
+  });
+
+  document.getElementById("settings-email-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!currentUser) return;
+    const newEmail = settingsNewEmail.value.trim();
+    const pw = settingsEmailPw.value;
+    const key = sanitizeKey(currentUser.username);
+    const record = usersDB[key] || currentUser;
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) {
+      settingsEmailErr.textContent = "Podaj poprawny adres e-mail.";
+      return;
+    }
+    if (pw !== record.password) {
+      settingsEmailErr.textContent = "Nieprawidłowe obecne hasło.";
+      return;
+    }
+    const emailTaken = Object.values(usersDB).some(
+      (u) => sanitizeKey(u.username) !== key && (u.email || "").toLowerCase() === newEmail.toLowerCase()
+    );
+    if (emailTaken) {
+      settingsEmailErr.textContent = "Ten adres e-mail jest już używany.";
+      return;
+    }
+
+    settingsEmailErr.textContent = "";
+    record.email = newEmail;
+    await saveUserRecord(key, record);
+    currentUser = { ...record };
+    await persistSession();
+    document.getElementById("settings-current-email").textContent = `Aktualny e-mail: ${newEmail}`;
+    settingsNewEmail.value = "";
+    settingsEmailPw.value = "";
+    showToast("Adres e-mail został zmieniony");
+  });
+
+  document.getElementById("settings-pw-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!currentUser) return;
+    const oldPw = settingsOldPw.value;
+    const newPw = settingsNewPw.value;
+    const confirmPw = settingsNewPwConfirm.value;
+    const key = sanitizeKey(currentUser.username);
+    const record = usersDB[key] || currentUser;
+
+    if (oldPw !== record.password) {
+      settingsPwErr.textContent = "Obecne hasło jest nieprawidłowe.";
+      return;
+    }
+    if (newPw.length < 6) {
+      settingsPwErr.textContent = "Nowe hasło musi mieć minimum 6 znaków.";
+      return;
+    }
+    if (newPw !== confirmPw) {
+      settingsPwErr.textContent = "Nowe hasła nie są identyczne.";
+      return;
+    }
+
+    settingsPwErr.textContent = "";
+    record.password = newPw;
+    await saveUserRecord(key, record);
+    currentUser = { ...record };
+    await persistSession();
+    settingsOldPw.value = "";
+    settingsNewPw.value = "";
+    settingsNewPwConfirm.value = "";
+    updateStrengthMeter(
+      "",
+      document.getElementById("settings-pw-bar"),
+      document.getElementById("settings-pw-label")
+    );
+    showToast("Hasło zostało zmienione");
   });
 
   const avatarInput = document.getElementById("avatar-file-input");
@@ -1643,8 +2118,8 @@
     cropCtx.drawImage(cropImage, x, y, drawW, drawH);
   }
 
-  document.getElementById("profile-avatar-btn").addEventListener("click", () => avatarInput.click());
-  document.getElementById("change-avatar-btn").addEventListener("click", () => avatarInput.click());
+  document.getElementById("edit-avatar-trigger").addEventListener("click", () => avatarInput.click());
+  document.getElementById("edit-change-avatar-btn").addEventListener("click", () => avatarInput.click());
 
   avatarInput.addEventListener("change", (e) => {
     const file = e.target.files && e.target.files[0];
@@ -1713,63 +2188,10 @@
     await saveUserRecord(key, { ...(usersDB[key] || currentUser), avatar: dataUrl });
     await persistSession();
     cropModal.classList.remove("open");
+    updateEditAvatarPreview();
     renderAllUI();
     showToast("Zapisano avatar");
   });
-
-  const bioEditorWrap = document.getElementById("bio-editor-wrap");
-  const bioInput = document.getElementById("profile-bio-input");
-  const cityEditorWrap = document.getElementById("city-editor-wrap");
-  const profileCitySearch = document.getElementById("profile-city-search");
-
-  document.getElementById("toggle-bio-btn").addEventListener("click", () => {
-    if (!currentUser) return;
-    cityEditorWrap.style.display = "none";
-    bioInput.value = currentUser.bio || "";
-    bioEditorWrap.style.display = bioEditorWrap.style.display === "none" ? "block" : "none";
-  });
-
-  document.getElementById("cancel-bio-btn").addEventListener("click", () => {
-    bioEditorWrap.style.display = "none";
-  });
-
-  document.getElementById("save-bio-btn").addEventListener("click", async () => {
-    if (!currentUser) return;
-    const text = bioInput.value.trim();
-    const key = sanitizeKey(currentUser.username);
-    currentUser.bio = text;
-    await saveUserRecord(key, { ...(usersDB[key] || currentUser), bio: text });
-    await persistSession();
-    bioEditorWrap.style.display = "none";
-    renderAllUI();
-    showToast("Zapisano bio");
-  });
-
-  document.getElementById("toggle-city-btn").addEventListener("click", () => {
-    if (!currentUser) return;
-    bioEditorWrap.style.display = "none";
-    profileCitySearch.value = currentUser.homeCity || "";
-    cityEditorWrap.style.display = cityEditorWrap.style.display === "none" ? "block" : "none";
-  });
-
-  document.getElementById("cancel-city-btn").addEventListener("click", () => {
-    cityEditorWrap.style.display = "none";
-  });
-
-  setupCitySearch(
-    profileCitySearch,
-    document.getElementById("profile-city-results"),
-    async (chosen) => {
-      if (!currentUser) return;
-      const key = sanitizeKey(currentUser.username);
-      currentUser.homeCity = chosen.name;
-      await saveUserRecord(key, { ...(usersDB[key] || currentUser), homeCity: chosen.name });
-      await persistSession();
-      cityEditorWrap.style.display = "none";
-      renderAllUI();
-      showToast(`Lokalizacja: ${chosen.name}`);
-    }
-  );
 
   function renderProfileAndAdmin(pendingSpots) {
     const authSec = document.getElementById("auth-section");
@@ -1778,12 +2200,6 @@
     const adminSec = document.getElementById("admin-section");
     const homePill = document.getElementById("home-user-pill");
     const navBadge = document.getElementById("profile-nav-badge");
-    const syncPill = document.getElementById("firebase-sync-pill");
-
-    if (syncPill) {
-      syncPill.textContent = fbEnabled() ? "Firebase Online" : "Tryb lokalny";
-      syncPill.classList.toggle("online", fbEnabled());
-    }
 
     if (!currentUser) {
       authSec.style.display = "block";
@@ -1804,7 +2220,6 @@
 
     document.getElementById("profile-username").textContent = currentUser.username;
     document.getElementById("profile-role-tag").textContent = currentUser.role === "admin" ? "ADMIN" : "ŁOWCA";
-    document.getElementById("profile-email-display").textContent = currentUser.email || "";
     document.getElementById("profile-home-city").textContent = currentUser.homeCity || "Nie wybrano";
     document.getElementById("profile-bio-display").textContent = currentUser.bio || "Brak bio.";
 
@@ -2040,7 +2455,9 @@
         lastSeen: "Przed chwilą",
         status: "pending",
         reporter: currentUser.username,
+        missionsCount: 0,
         confirmations: 1,
+        confirmationsLog: [],
         desc: draftReport.desc,
         photos: [...draftReport.photos]
       });
@@ -2140,7 +2557,16 @@
     spot.confirmations = (spot.confirmations || 0) + 1;
     spot.photos = spot.photos || [];
     spot.photos.unshift(confirmPhotoData);
-    if (spot.photos.length > 4) spot.photos.pop();
+    if (spot.photos.length > 6) spot.photos.pop();
+
+    spot.confirmationsLog = Array.isArray(spot.confirmationsLog) ? spot.confirmationsLog : [];
+    spot.confirmationsLog.unshift({
+      user: currentUser.username,
+      time: new Date().toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" }),
+      photo: confirmPhotoData
+    });
+    if (spot.confirmationsLog.length > 15) spot.confirmationsLog.pop();
+
     await saveSpotRecord(spot);
 
     const key = sanitizeKey(currentUser.username);
@@ -2163,6 +2589,15 @@
     getSpots: () => spots,
     getChallenges: () => challenges,
     getActiveMission: () => activeMission,
+    getUserLocation: () => userLocation,
+    setUserLocation: (coords) => {
+      userLocation = { lat: coords.lat, lng: coords.lng };
+      renderUserPin();
+      renderAllUI();
+    },
+    getDistanceMeters,
+    formatDist,
+    incrementSpotMissions,
     setActiveMission: saveActiveMissionRecord,
     addChallenge: saveChallengeRecord,
     applyMissionPenalty,
@@ -2183,10 +2618,10 @@
       await window.JCFirebase.set("challenges", arrayToIdMap(DEFAULT_CHALLENGES));
     }
 
-    window.JCFirebase.subscribe("users", (val) => {
+    window.JCFirebase.subscribe("users", async (val) => {
       if (!val) return;
       usersDB = val;
-      if (!usersDB.admin) usersDB.admin = DEFAULT_USERS.admin;
+      await ensureAdminPasswordMigrated();
       dbSet("users", usersDB);
       if (currentUser) {
         const k = sanitizeKey(currentUser.username);
@@ -2198,7 +2633,9 @@
     window.JCFirebase.subscribe("spots", (val) => {
       spots = mapToSortedArray(val).map((s) => ({
         ...s,
-        photos: s.photos || []
+        photos: s.photos || [],
+        confirmationsLog: Array.isArray(s.confirmationsLog) ? s.confirmationsLog : [],
+        missionsCount: s.missionsCount || 0
       }));
       dbSet("spots", spots);
       renderAllUI();
@@ -2218,7 +2655,7 @@
 
   async function initApp() {
     usersDB = await dbGet("users", DEFAULT_USERS);
-    if (!usersDB.admin) usersDB.admin = DEFAULT_USERS.admin;
+    await ensureAdminPasswordMigrated();
     currentUser = await dbGet("session", null);
     spots = await dbGet("spots", DEFAULT_SPOTS);
     challenges = await dbGet("challenges", DEFAULT_CHALLENGES);

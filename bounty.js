@@ -29,6 +29,8 @@
 
   const bountyConfirmModal = document.getElementById("bounty-confirm-modal");
   const bountyConfirmSpotEl = document.getElementById("bounty-confirm-spot");
+  const bountyDistBox = document.getElementById("bounty-dist-box");
+  const bountySimBtn = document.getElementById("bounty-sim-btn");
   const bountyConfirmCancelBtn = document.getElementById("bounty-confirm-cancel");
   const bountyConfirmAcceptBtn = document.getElementById("bounty-confirm-accept");
 
@@ -278,6 +280,21 @@
     openEvidenceModal();
   }
 
+  function updateBountyConfirmDistance() {
+    const app = window.JCApp;
+    if (!app || !pendingConfirmSpot) return;
+    const loc = app.getUserLocation();
+    const dist = app.getDistanceMeters(loc.lat, loc.lng, pendingConfirmSpot.lat, pendingConfirmSpot.lng);
+    const inRange = dist <= 200;
+
+    bountyDistBox.className = `distance-alert ${inRange ? "ok" : "bad"}`;
+    bountyDistBox.innerHTML = inRange
+      ? `<strong>W zasięgu: ${dist} m</strong><br/>Możesz przyjąć to zlecenie.`
+      : `<strong>Za daleko: ${app.formatDist(dist)}</strong><br/>Musisz znajdować się maksymalnie 200 m od punktu.`;
+    bountySimBtn.style.display = inRange ? "none" : "inline-flex";
+    bountyConfirmAcceptBtn.disabled = !inRange;
+  }
+
   function openBountyFlow(spotId) {
     const app = window.JCApp;
     if (!app || !app.requireLogin("przyjąć zlecenie")) return;
@@ -294,8 +311,19 @@
 
     pendingConfirmSpot = spot;
     bountyConfirmSpotEl.textContent = spot.city;
+    updateBountyConfirmDistance();
     bountyConfirmModal.classList.add("open");
   }
+
+  bountySimBtn.addEventListener("click", () => {
+    const app = window.JCApp;
+    if (!app || !pendingConfirmSpot) return;
+    app.setUserLocation({
+      lat: Number((pendingConfirmSpot.lat + 0.00032).toFixed(5)),
+      lng: Number((pendingConfirmSpot.lng + 0.00032).toFixed(5))
+    });
+    updateBountyConfirmDistance();
+  });
 
   bountyConfirmCancelBtn.addEventListener("click", () => {
     pendingConfirmSpot = null;
@@ -308,10 +336,19 @@
     const user = app.getCurrentUser();
     if (!user) return;
 
+    const loc = app.getUserLocation();
+    const dist = app.getDistanceMeters(loc.lat, loc.lng, pendingConfirmSpot.lat, pendingConfirmSpot.lng);
+    if (dist > 200) {
+      updateBountyConfirmDistance();
+      return;
+    }
+
     const rewardElo = randInt(100, 180);
     const penaltyElo = randInt(120, 200);
     const spot = pendingConfirmSpot;
     pendingConfirmSpot = null;
+
+    await app.incrementSpotMissions(spot.id);
 
     const mission = {
       spotId: spot.id,
@@ -670,6 +707,7 @@
       id: Date.now(),
       anonCode: `#${anonNum}`,
       authorUsername: user.username,
+      spotId: mission.spotId,
       spotCity: mission.spotCity,
       taskNumber: mission.taskNumber,
       taskText: mission.taskText,
