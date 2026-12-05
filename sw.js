@@ -1,13 +1,15 @@
-const CACHE_NAME = "jc-pwa-v6";
+const CACHE_NAME = "jc-pwa-v8";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
   "./animations.css",
+  "./firebase-config.js",
   "./globe.js",
   "./bounty.js",
   "./app.js",
-  "./manifest.json"
+  "./manifest.json",
+  "./banner.jpg"
 ];
 
 self.addEventListener("install", (event) => {
