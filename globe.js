@@ -16,6 +16,9 @@
   const searchToastText = document.getElementById("search-toast-text");
 
   const RADIUS = 1.45;
+  const BASE_FOV = 45;
+  const ZOOM_END_FOV = 24;
+
   let detectedCoords = null;
   let threeInitialized = false;
   let scene, camera, renderer, earthPitchGroup, earthYawGroup;
@@ -28,7 +31,7 @@
   let animFrameId = null;
   let zoomStart = 0;
   let startZ = 4.6;
-  let targetZ = 1.75;
+  let targetZ = 1.52;
   let startRotX = 0;
   let startRotY = 0;
   let targetRotX = 0;
@@ -48,7 +51,7 @@
   function getResponsiveZoomEndZ() {
     const w = window.innerWidth || 390;
     const h = window.innerHeight || 844;
-    return w / h < 1 ? 2.25 : 1.72;
+    return w / h < 1 ? 1.59 : 1.52;
   }
 
   function lonLatToXY(lon, lat) {
@@ -210,7 +213,7 @@
   }
 
   function setGlobeTargetPin(lat, lon) {
-    const pos = latLonToVec3(lat, lon, RADIUS + 0.002);
+    const pos = latLonToVec3(lat, lon, RADIUS + 0.0015);
     const normal = pos.clone().normalize();
     pinGroup.position.copy(pos);
     pinGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
@@ -227,9 +230,9 @@
 
     scene = new THREE.Scene();
     camera = new THREE.PerspectiveCamera(
-      45,
+      BASE_FOV,
       window.innerWidth / window.innerHeight,
-      0.1,
+      0.01,
       1000
     );
     startZ = getResponsiveCameraZ();
@@ -272,7 +275,7 @@
       });
 
     earthMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(RADIUS, 96, 96),
+      new THREE.SphereGeometry(RADIUS, 112, 112),
       new THREE.MeshPhongMaterial({
         map: earthTexture,
         specular: new THREE.Color("#1e293b"),
@@ -375,14 +378,18 @@
     if (!isZooming) {
       earthYawGroup.rotation.y += 0.0065;
     } else {
-      const p = Math.min(1, (now - zoomStart) / 2200);
+      const p = Math.min(1, (now - zoomStart) / 2500);
       const e = easeInOutCubic(p);
+      const deepDive = Math.pow(e, 1.55);
+
       earthYawGroup.rotation.y = startRotY + (targetRotY - startRotY) * e;
       earthPitchGroup.rotation.x = startRotX + (targetRotX - startRotX) * e;
       camera.position.z = startZ - (startZ - targetZ) * e;
+      camera.fov = BASE_FOV - (BASE_FOV - ZOOM_END_FOV) * deepDive;
+      camera.updateProjectionMatrix();
 
       if (pinGroup && pinGroup.visible) {
-        const pinScale = 1 - 0.35 * e + Math.sin(now * 0.01) * 0.04;
+        const pinScale = Math.max(0.16, 1 - 0.84 * e) + Math.sin(now * 0.01) * 0.012;
         pinGroup.scale.setScalar(pinScale);
       }
 

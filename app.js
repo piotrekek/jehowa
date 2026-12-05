@@ -1634,6 +1634,8 @@
       .join("");
   }
 
+  const votingLock = new Set();
+
   function renderChallengesUI() {
     const container = document.getElementById("challenges-list-container");
     if (challenges.length === 0) {
@@ -1659,15 +1661,20 @@
         if (ch.audio) mediaHtml += buildAudioPlayerHtml(mediaToUrl(ch.audio), `ch-${ch.id}`);
         if (ch.photo) mediaHtml += `<img src="${mediaToUrl(ch.photo)}" alt="Dowód" />`;
 
+        const yesCls = myVote === "yes" ? "voted-yes" : myVote === "no" ? "btn-ghost vote-dimmed" : "btn-ghost";
+        const noCls = myVote === "no" ? "voted-no" : myVote === "yes" ? "btn-ghost vote-dimmed" : "btn-ghost";
+
         const votingControls =
           ch.status === "voting"
             ? `
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;">
-            <button class="btn ${myVote === "yes" ? "btn-green" : "btn-ghost"} btn-sm" onclick="voteChallenge(${ch.id}, 'yes')" ${myVote ? "disabled" : ""}>
-              Tak (${ch.yesCount || 0})
+          <div class="vote-controls-row" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;">
+            <button type="button" class="btn vote-btn vote-yes ${yesCls} btn-sm" onclick="voteChallenge(${ch.id}, 'yes', this)" ${myVote ? "disabled" : ""}>
+              <span class="vote-btn-bg"></span>
+              <span class="vote-btn-text">Tak (${ch.yesCount || 0})</span>
             </button>
-            <button class="btn ${myVote === "no" ? "btn-danger" : "btn-ghost"} btn-sm" onclick="voteChallenge(${ch.id}, 'no')" ${myVote ? "disabled" : ""}>
-              Nie (${ch.noCount || 0})
+            <button type="button" class="btn vote-btn vote-no ${noCls} btn-sm" onclick="voteChallenge(${ch.id}, 'no', this)" ${myVote ? "disabled" : ""}>
+              <span class="vote-btn-bg"></span>
+              <span class="vote-btn-text">Nie (${ch.noCount || 0})</span>
             </button>
           </div>
         `
@@ -1684,7 +1691,7 @@
             : "";
 
         return `
-          <div class="challenge-card">
+          <div class="challenge-card" data-challenge-id="${ch.id}">
             <div class="spot-top">
               <div>
                 <div class="spot-name">Anonimowy Łowca ${ch.anonCode}</div>
@@ -1701,8 +1708,8 @@
             <div class="challenge-media-wrap">${mediaHtml}</div>
 
             <div style="display:flex;justify-content:space-between;font-size:0.75rem;color:#a1a1aa;margin-top:6px;">
-              <span>Głosów: <strong style="color:var(--text);">${total}</strong></span>
-              <span>Tak: <strong style="color:${pct >= 70 ? "#4ade80" : "var(--text)"};">${pct}%</strong></span>
+              <span>Głosów: <strong class="ch-total-val" style="color:var(--text);">${total}</strong></span>
+              <span>Tak: <strong class="ch-pct-val" style="color:${pct >= 70 ? "#4ade80" : "var(--text)"};">${pct}%</strong></span>
             </div>
             <div class="vote-bar-bg">
               <div class="vote-bar-fill" style="width:${pct}%"></div>
@@ -1732,8 +1739,10 @@
     }
   }
 
-  window.voteChallenge = async function (challengeId, choice) {
+  window.voteChallenge = async function (challengeId, choice, btnEl) {
     if (!requireLogin("głosować")) return;
+    if (votingLock.has(challengeId)) return;
+
     const ch = challenges.find((c) => c.id === challengeId);
     if (!ch || ch.status !== "voting") return;
     const key = sanitizeKey(currentUser.username);
@@ -1743,15 +1752,52 @@
       return;
     }
 
-    triggerHaptic(12);
+    votingLock.add(challengeId);
+    triggerHaptic(14);
+
+    const nextYes = (ch.yesCount || 0) + (choice === "yes" ? 1 : 0);
+    const nextNo = (ch.noCount || 0) + (choice === "no" ? 1 : 0);
+    const nextTotal = nextYes + nextNo;
+    const nextPct = nextTotal > 0 ? Math.round((nextYes / nextTotal) * 100) : 0;
+
+    if (btnEl) {
+      const card = btnEl.closest(".challenge-card");
+      const row = btnEl.closest(".vote-controls-row");
+      if (row) {
+        row.querySelectorAll(".vote-btn").forEach((b) => {
+          b.disabled = true;
+          if (b !== btnEl) b.classList.add("vote-dimmed");
+        });
+      }
+      const txtEl = btnEl.querySelector(".vote-btn-text");
+      if (txtEl) {
+        txtEl.textContent = choice === "yes" ? `Tak (${nextYes})` : `Nie (${nextNo})`;
+      }
+      btnEl.classList.remove("btn-ghost");
+      btnEl.classList.add(choice === "yes" ? "animating-yes" : "animating-no");
+
+      if (card) {
+        const barFill = card.querySelector(".vote-bar-fill");
+        const totalEl = card.querySelector(".ch-total-val");
+        const pctEl = card.querySelector(".ch-pct-val");
+        if (barFill) barFill.style.width = `${nextPct}%`;
+        if (totalEl) totalEl.textContent = String(nextTotal);
+        if (pctEl) {
+          pctEl.textContent = `${nextPct}%`;
+          pctEl.style.color = nextPct >= 70 ? "#4ade80" : "var(--text)";
+        }
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, 560));
+    }
+
     ch.voters[key] = choice;
-    if (choice === "yes") ch.yesCount = (ch.yesCount || 0) + 1;
-    else ch.noCount = (ch.noCount || 0) + 1;
+    ch.yesCount = nextYes;
+    ch.noCount = nextNo;
 
-    const total = (ch.yesCount || 0) + (ch.noCount || 0);
-    const ratio = total > 0 ? (ch.yesCount || 0) / total : 0;
+    const ratio = nextTotal > 0 ? nextYes / nextTotal : 0;
 
-    if (total > 10 && ratio >= 0.7) {
+    if (nextTotal > 10 && ratio >= 0.7) {
       const reward = ch.rewardElo || 150;
       ch.status = "approved";
       await saveChallengeRecord(ch);
@@ -1762,8 +1808,25 @@
       showToast("Głos zapisany");
     }
 
+    votingLock.delete(challengeId);
     renderAllUI();
   };
+
+  async function awardChallengeAuthor(ch) {
+    const reward = ch.rewardElo || 150;
+    const key = sanitizeKey(ch.authorUsername);
+    if (usersDB[key]) {
+      setUserElo(usersDB[key], getUserElo(usersDB[key]) + reward);
+      usersDB[key].missions = (usersDB[key].missions || 0) + 1;
+      await saveUserRecord(key, usersDB[key]);
+      if (currentUser && sanitizeKey(currentUser.username) === key) {
+        currentUser = { ...usersDB[key] };
+        await persistSession();
+      }
+    }
+  }
+
+  
 
   window.adminApproveChallenge = async function (challengeId) {
     if (!currentUser || currentUser.role !== "admin") return;
